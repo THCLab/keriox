@@ -131,15 +131,15 @@ impl ProviderKeys<'_> {
             return Err(Error::NoWitnesses(id.id().clone()));
         }
         id.notify_witnesses().await?;
-        // An escrowed event is not in the queue `notify_witnesses` sends:
-        // send the delegated inception itself. Its digest is the delegated
-        // identifier.
-        if let IdentifierPrefix::SelfAddressing(said) = &delegated {
-            if !id.publish_approved_delegated_event(&said.said).await? {
-                log::warn!("publish_delegation_to_witnesses: no approval known for {delegated}");
-            }
-        }
 
+        // The delegated inception is not in the queue `notify_witnesses`
+        // sends, so it is sent on its own (its digest is the delegated
+        // identifier). That is possible only once the delegator's anchoring
+        // event is accepted here: in a store other than the delegator's, that
+        // event waits for its witness receipts first. So each attempt asks
+        // about the delegator, sends the inception if it has not gone out
+        // yet, and then asks about the delegated identifier.
+        let mut sent = !matches!(delegated, IdentifierPrefix::SelfAddressing(_));
         let mut accepted = false;
         let mut delay = retry.initial_delay;
         for attempt in 0..retry.max_attempts.max(1) {
@@ -147,16 +147,13 @@ impl ProviderKeys<'_> {
                 tokio::time::sleep(delay).await;
                 delay = delay.mul_f64(retry.multiplier).min(retry.max_delay);
             }
-            for witness in &witnesses {
-                for about in [delegator, &delegated] {
-                    if let Err(e) = operations::collect_receipts(&mut id, &signer, about, witness).await {
-                        log::debug!(
-                            "publish_delegation_to_witnesses: {} about {about}: {e}",
-                            witness.to_str()
-                        );
-                    }
+            self.collect_from(&mut id, &signer, delegator, &witnesses).await;
+            if !sent {
+                if let IdentifierPrefix::SelfAddressing(said) = &delegated {
+                    sent = id.publish_approved_delegated_event(&said.said).await?;
                 }
             }
+            self.collect_from(&mut id, &signer, &delegated, &witnesses).await;
             if id.find_state(&delegated).is_ok() {
                 accepted = true;
                 break;
@@ -165,12 +162,35 @@ impl ProviderKeys<'_> {
 
         self.promote_delegated(&id, alias)?;
         if !accepted {
+            let why = if sent {
+                "the witnesses have not receipted"
+            } else {
+                "the delegator's approval is not accepted here yet, so nothing was sent for"
+            };
             return Err(Error::DelegationError(format!(
-                "the witnesses have not receipted {alias}'s delegated inception {delegated} yet; \
-                 retry once they answer"
+                "{why} {alias}'s delegated inception {delegated}; retry once they answer"
             )));
         }
         Ok(())
+    }
+
+    /// Ask each witness for its receipts about `about`; a witness that does
+    /// not answer is logged and skipped, as the caller retries.
+    async fn collect_from(
+        &self,
+        id: &mut Identifier,
+        signer: &super::keyprovider_adapter::KeriSigner,
+        about: &IdentifierPrefix,
+        witnesses: &[keri_core::prefix::BasicPrefix],
+    ) {
+        for witness in witnesses {
+            if let Err(e) = operations::collect_receipts(id, signer, about, witness).await {
+                log::debug!(
+                    "publish_delegation_to_witnesses: {} about {about}: {e}",
+                    witness.to_str()
+                );
+            }
+        }
     }
 
     /// Approve a delegated inception: anchor `dip_cesr`'s seal in its

@@ -391,3 +391,50 @@ async fn an_identity_without_a_watcher_has_no_end_role_to_hand_on() {
     let (creator, _, _) = identity_with_delegate().await;
     assert_eq!(creator.provider().export_watcher_end_role("id").unwrap(), None);
 }
+
+/// A delegate in a store of its own learns the delegator's approval from
+/// the witness only after it receipted it; the delegated inception goes out
+/// once that approval is accepted here, and is then accepted itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_witnessed_delegation_across_stores_is_accepted_once_published() {
+    let location = location_of(&witness_on_its_own_thread()).await;
+    let delegator = Party::new("delegator");
+    let identity = delegator
+        .provider()
+        .create_identifier(
+            "id",
+            IdentifierConfig {
+                witnesses: vec![location.clone()],
+                witness_threshold: 1,
+                ..IdentifierConfig::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    let delegate = Party::new("delegate");
+    let config = DelegationConfig {
+        witnesses: vec![location.clone()],
+        witness_threshold: 1,
+        ..delegated_by(&identity)
+    };
+    let request = delegate
+        .provider()
+        .request_delegation("delegate", config, Some(&delegator.kel("id", &identity)))
+        .await
+        .unwrap();
+    let seal = delegator.provider().approve_delegation("id", &request.dip_cesr).await.unwrap();
+    delegate.provider().finalize_delegation("delegate", &seal).await.unwrap();
+    let retry = RetryPolicy {
+        max_attempts: 10,
+        initial_delay: std::time::Duration::from_millis(200),
+        max_delay: std::time::Duration::from_millis(200),
+        multiplier: 1.0,
+    };
+    delegate
+        .provider()
+        .publish_delegation_to_witnesses("delegate", &identity, &retry)
+        .await
+        .unwrap();
+    assert_eq!(delegate.store.load("delegate").unwrap().id(), &request.delegated_aid);
+}
