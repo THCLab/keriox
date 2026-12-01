@@ -349,3 +349,45 @@ async fn a_witnessed_delegation_is_accepted_once_published() {
     assert!(same_key(&current[1], &joiner));
     assert_eq!(creator.sn_of("id", &identity), 3, "icp, ixn and both legs accepted");
 }
+
+/// A member drops another by revealing only the keys that stay; the
+/// member that stays then speaks for the group, and the group's KEL
+/// verifies that.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_partial_reveal_removes_a_member_and_the_rest_sign_as_the_group() {
+    let (creator, identity, _) = identity_with_delegate().await;
+    let member = creator.own_key("delegate");
+    creator.provider().migrate_single_to_group("id", "delegate", &fresh_key()).await.unwrap();
+    assert_eq!(creator.keys_of("id", &identity).len(), 2);
+
+    let sn = creator
+        .provider()
+        .rotate_reveal_group_members("id", &identity, vec![member.clone()], vec![member.clone()])
+        .await
+        .unwrap();
+    assert_eq!(sn, 4);
+    let current = creator.keys_of("id", &identity);
+    assert_eq!(current.len(), 1);
+    assert!(same_key(&current[0], &member));
+
+    let signed = creator
+        .provider()
+        .sign_as_group("delegate", &identity, r#"{"hello":"group"}"#)
+        .await
+        .unwrap();
+    assert!(signed.starts_with(r#"{"hello":"group"}"#));
+    creator.store.load("id").unwrap().verify_from_cesr(signed.as_bytes()).unwrap();
+
+    let err = creator
+        .provider()
+        .rotate_reveal_group_members("id", &identity, vec![], vec![member])
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("at least one key"), "{err}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_identity_without_a_watcher_has_no_end_role_to_hand_on() {
+    let (creator, _, _) = identity_with_delegate().await;
+    assert_eq!(creator.provider().export_watcher_end_role("id").unwrap(), None);
+}

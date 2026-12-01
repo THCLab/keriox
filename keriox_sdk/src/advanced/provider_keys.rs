@@ -11,7 +11,7 @@
 //! - [`delegation`](super::delegation): delegated inception, approval and
 //!   publication;
 //! - [`membership`](super::membership): changing the members of a 1-of-N
-//!   group.
+//!   group and signing as the group.
 //!
 //! The operations sign and save their events locally, then publish them to
 //! the witnesses and collect receipts; with no witnesses the publishing step
@@ -20,7 +20,7 @@
 use std::sync::Arc;
 
 use keri_core::event::sections::threshold::SignatureThreshold;
-use keri_core::event_message::signed_event_message::{Message, Notice};
+use keri_core::event_message::signed_event_message::{Message, Notice, Op};
 use keri_core::prefix::{CesrPrimitive, IdentifierPrefix, IndexedSignature, SelfSigningPrefix};
 use keri_core::state::IdentifierState;
 use keri_keyprovider::{KeyProvider, KeyProviderFactory, SignatureAlgorithm};
@@ -77,6 +77,36 @@ impl<'a> ProviderKeys<'a> {
         self.store.save_id(alias, id.id())?;
         self.store.set_key_labels(alias, &labels)?;
         Ok(id.id().clone())
+    }
+
+    /// `alias`'s signed watcher end-role replies as a CESR stream, or `None`
+    /// when it has authorised no watcher. Another controller of the same
+    /// identifier — a member of its group — cannot sign one itself, and
+    /// without it cannot use the identifier's watcher: hand it this one.
+    pub fn export_watcher_end_role(&self, alias: &str) -> Result<Option<String>> {
+        use keri_core::oobi::Role;
+        let id = self.store.load(alias)?;
+        let replies = id
+            .inner()
+            .ok_or_else(|| {
+                Error::PersistenceError("exporting an end role needs the redb storage backend".into())
+            })?
+            .known_events
+            .oobi_manager
+            .get_end_role(id.id(), Role::Watcher)
+            .map_err(other("read end role"))?
+            .unwrap_or_default();
+        let mut out = Vec::new();
+        for reply in replies {
+            let bytes = Message::Op(Op::Reply(reply))
+                .to_cesr()
+                .map_err(other("encode end role"))?;
+            out.extend_from_slice(&bytes);
+        }
+        if out.is_empty() {
+            return Ok(None);
+        }
+        String::from_utf8(out).map(Some).map_err(other("encode end role"))
     }
 
     pub(super) async fn create_key(

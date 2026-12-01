@@ -11,8 +11,10 @@
 //! * **leg 2** reveals the new member alongside the existing ones.
 //!
 //! A single-key identifier becomes such a group with
-//! [`ProviderKeys::migrate_single_to_group`], and a group takes one more
-//! member with [`ProviderKeys::add_group_member`].
+//! [`ProviderKeys::migrate_single_to_group`], a group takes one more member
+//! with [`ProviderKeys::add_group_member`] and drops one by revealing only
+//! the keys that stay ([`ProviderKeys::rotate_reveal_group_members`]). Each
+//! member speaks for the group with [`ProviderKeys::sign_as_group`].
 //!
 //! Every operation resumes from the KEL rather than from local records: a
 //! crash between legs leaves the next commitment in the KEL, and running the
@@ -252,6 +254,66 @@ impl ProviderKeys<'_> {
         .await?;
         sn_expected += 1;
         publish_and_collect(&mut id, &signer, group, sn_expected).await
+    }
+
+    /// Partial-reveal rotation of a group `alias` is a current member of:
+    /// `revealed` become the group's current keys — each pre-committed in
+    /// the prior next-key set — and `next` its next-key set, at next
+    /// threshold 1, signed by `alias`'s key alone.
+    ///
+    /// This is how a member is dropped: the members are bare keys with no
+    /// KEL of their own, so a rotation that resolves participants by their
+    /// KELs cannot remove one. Publishes to the group's witnesses and
+    /// collects their receipts; returns the group's new sequence number, or
+    /// an error when the event did not land.
+    pub async fn rotate_reveal_group_members(
+        &self,
+        alias: &str,
+        group: &IdentifierPrefix,
+        revealed: Vec<BasicPrefix>,
+        next: Vec<BasicPrefix>,
+    ) -> Result<u64> {
+        if revealed.is_empty() {
+            return Err(Error::MultisigError("a rotation must reveal at least one key".into()));
+        }
+        let mut id = self.store.load(alias)?;
+        let signer = self.signer(alias).await?;
+        let state = id.find_state(group)?;
+        let sn_expected = state.sn + 1;
+        let threshold = witness_threshold(&state);
+        let rot = keri_core::actor::event_generator::rotate(
+            state,
+            revealed,
+            next,
+            1,
+            vec![],
+            vec![],
+            threshold,
+            id.keri_version(),
+        )
+        .map_err(other("build group rotation"))?
+        .into_bytes();
+        let sig = sign(&signer, &rot)?;
+        // Signed by this alias alone, with no exchanges for co-signers:
+        // nothing to forward.
+        id.finalize_group_event(&rot, sig, vec![]).await?;
+        publish_and_collect(&mut id, &signer, group, sn_expected).await
+    }
+
+    /// Sign `json` attributed to `group`, a group whose current keys include
+    /// `alias`'s key, as `<json><CESR signatures>`. A member speaks for the
+    /// group this way: a verifier resolves the group's key state and rejects
+    /// a signature attributed to anyone else, even by a key the group
+    /// authorises.
+    pub async fn sign_as_group(
+        &self,
+        alias: &str,
+        group: &IdentifierPrefix,
+        json: &str,
+    ) -> Result<String> {
+        let id = self.store.load(alias)?;
+        let signer = self.signer(alias).await?;
+        super::signing::sign_as_group_to_cesr(&id, &signer, group, json)
     }
 
     /// Refuse a single-key rotation of `alias` when it would break a group:
