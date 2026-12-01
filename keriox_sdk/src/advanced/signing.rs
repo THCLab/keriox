@@ -220,8 +220,8 @@ pub fn sign_to_cesr<S: SigningBackend>(
 /// [`sign_to_cesr`] attributes the signature to `identifier` itself,
 /// which a verifier resolving `group`'s key state refuses. This
 /// attributes it to `group`'s establishment event at the index this
-/// backend's key occupies there, so a device can act for the identity
-/// it is a member of without holding that identity's own alias.
+/// backend's key occupies there, so a member can act for the group it
+/// belongs to without holding the group's own alias.
 ///
 /// # Errors
 /// - [`Error::Controller`] if `group`'s key state is unknown locally.
@@ -245,7 +245,7 @@ pub fn sign_as_group_to_cesr<S: SigningBackend>(
         .position(|pk| pk == &ours || pk == &ours_transferable)
         .ok_or_else(|| {
             Error::Signing(format!(
-                "this device's key is not among {group}'s current keys"
+                "this signer's key is not among {group}'s current keys"
             ))
         })?;
 
