@@ -10,6 +10,7 @@
 //! thresholds, out-of-band CESR transport, or building tooling on top of the
 //! SDK.
 
+pub mod alias_record;
 pub mod controller;
 pub mod ephemeral;
 pub mod error;
@@ -35,6 +36,7 @@ pub mod keyprovider_adapter;
 
 // ── Primary mid-level types ──────────────────────────────────────────────────
 
+pub use alias_record::KeyLabels;
 pub use controller::Controller;
 pub use ephemeral::EphemeralIdentifier;
 pub use error::{Error, Result};
