@@ -46,6 +46,8 @@ keyprovider-os-keychain = ["keyprovider", "keri-keyprovider/os-keychain"]
 
 [dev-dependencies]
 tokio-test = "0.4"
+# Implementing keri-keyprovider's async traits in tests.
+async-trait = "0.1"
 keri-core = { path = "../keriox_core", version = "0.19.0-rc.12" }
 tokio = { version = "1", features = ["full"] }
 witness = { path = "../components/witness" }

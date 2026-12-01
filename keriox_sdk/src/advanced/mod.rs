@@ -32,7 +32,13 @@ pub mod registry;
 pub mod types;
 
 #[cfg(feature = "keyprovider")]
+pub mod delegation;
+#[cfg(feature = "keyprovider")]
 pub mod keyprovider_adapter;
+#[cfg(feature = "keyprovider")]
+pub mod membership;
+#[cfg(feature = "keyprovider")]
+pub mod provider_keys;
 
 // ── Primary mid-level types ──────────────────────────────────────────────────
 
@@ -59,6 +65,8 @@ pub use types::{
 pub use keri_keyprovider::KeyProvider;
 #[cfg(feature = "keyprovider")]
 pub use keyprovider_adapter::KeriSigner;
+#[cfg(feature = "keyprovider")]
+pub use provider_keys::ProviderKeys;
 
 // ── Commonly-needed prefix / key types ───────────────────────────────────────
 

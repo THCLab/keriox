@@ -1183,7 +1183,7 @@ impl KeriStore {
         Ok(())
     }
 
-    fn alias_dir(&self, alias: &str) -> PathBuf {
+    pub(crate) fn alias_dir(&self, alias: &str) -> PathBuf {
         self.root.join(alias)
     }
 
