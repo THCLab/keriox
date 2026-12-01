@@ -1,3 +1,10 @@
+## [0.19.0-rc.13] - 2026-12-01
+
+### 🚀 Features
+
+- *(sdk)* Keep key labels and endpoint locations as typed store records
+- *(sdk)* Delegate and change group members with provider-held keys
+- *(sdk)* Remove a group member, sign as the group and hand on the end role
 ## [0.19.0-rc.12] - 2026-11-05
 
 ### 🚀 Features
