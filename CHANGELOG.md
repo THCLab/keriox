@@ -1,3 +1,12 @@
+## [0.19.0-rc.14] - 2026-12-02
+
+### 🐛 Bug Fixes
+
+- *(sdk)* Publish a delegated inception once its approval is accepted
+
+### 📚 Documentation
+
+- *(sdk)* Call a group's signer a member, not a device
 ## [0.19.0-rc.13] - 2026-12-01
 
 ### 🚀 Features
