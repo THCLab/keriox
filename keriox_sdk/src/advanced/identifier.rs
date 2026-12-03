@@ -447,10 +447,38 @@ impl Identifier {
         })
     }
 
-    /// Verify a CESR stream (payload + attached signatures) against known KEL.
+    /// Verify a CESR stream (payload + attached signatures) against the key
+    /// state each signature's seal names.
+    ///
+    /// A signature made before its signer rotated keeps verifying: this
+    /// tells whether the signer's keys *of that time* signed the payload,
+    /// which is what a record of the past needs. It does not tell whether
+    /// the signer stands behind it now: whoever holds a rotated-away key
+    /// can still sign new payloads naming the old seal. For anything acted
+    /// on now (a login, an authorisation), use
+    /// [`verify_from_cesr_current`](Self::verify_from_cesr_current); for a
+    /// claim that must hold later, anchor it in the signer's KEL.
     pub fn verify_from_cesr(&self, stream: &[u8]) -> Result<()> {
         dispatch!(self, i => {
             Ok(i.verify_from_cesr(stream)?)
+        })
+    }
+
+    /// Verify a CESR stream against each signer's *latest* keys known here.
+    ///
+    /// Every transferable signature must be made under its signer's latest
+    /// establishment event, so it meets that event's keys and threshold. A
+    /// signature by keys the signer has rotated away from, or by a member a
+    /// group has since removed, is refused
+    /// ([`VerificationIssue::NotCurrent`] in the detailed form), whatever
+    /// seal it names.
+    ///
+    /// "Latest" means as of the KEL held here: refresh the signer's KEL
+    /// before relying on this for authentication. A seal naming an event
+    /// newer than the one held here fails as a missing event.
+    pub fn verify_from_cesr_current(&self, stream: &[u8]) -> Result<()> {
+        dispatch!(self, i => {
+            Ok(i.verify_from_cesr_current(stream)?)
         })
     }
 
@@ -462,38 +490,16 @@ impl Identifier {
         &self,
         stream: &[u8],
     ) -> std::result::Result<(), Vec<VerificationIssue>> {
-        dispatch!(self, i => {
-            use keri_controller::error::ControllerError;
-            use keri_core::processor::validator::{MoreInfoError, VerificationError};
+        dispatch!(self, i => issues(i.verify_from_cesr(stream)))
+    }
 
-            match i.verify_from_cesr(stream) {
-                Ok(()) => Ok(()),
-                Err(ControllerError::VerificationError(errors)) => Err(errors
-                    .into_iter()
-                    .map(|(error, _description)| match error {
-                        VerificationError::VerificationFailure => VerificationIssue::SignatureInvalid,
-                        VerificationError::NotEstablishment(seal) => {
-                            VerificationIssue::NotEstablishment { seal }
-                        }
-                        VerificationError::MissingSignerId => VerificationIssue::MissingSignerId,
-                        VerificationError::MissingSignatures => VerificationIssue::MissingSignatures,
-                        VerificationError::MoreInfo(MoreInfoError::EventNotFound(seal)) => {
-                            VerificationIssue::MissingEvent { seal }
-                        }
-                        VerificationError::MoreInfo(MoreInfoError::UnknownIdentifier(id)) => {
-                            VerificationIssue::UnknownSigner { id }
-                        }
-                        other => VerificationIssue::Other(other.to_string()),
-                    })
-                    .collect()),
-                Err(ControllerError::CesrFormatError) => {
-                    Err(vec![VerificationIssue::StreamFormat(
-                        "not a valid CESR stream".into(),
-                    )])
-                }
-                Err(other) => Err(vec![VerificationIssue::Other(other.to_string())]),
-            }
-        })
+    /// [`verify_from_cesr_current`](Self::verify_from_cesr_current) with
+    /// typed issues, as [`verify_from_cesr_detailed`](Self::verify_from_cesr_detailed).
+    pub fn verify_from_cesr_current_detailed(
+        &self,
+        stream: &[u8],
+    ) -> std::result::Result<(), Vec<VerificationIssue>> {
+        dispatch!(self, i => issues(i.verify_from_cesr_current(stream)))
     }
 
     /// Verify a single signature against known KEL state.
@@ -1055,4 +1061,45 @@ fn notices_to_cesr(notices: Vec<Notice>) -> Result<String> {
         out.extend(bytes);
     }
     String::from_utf8(out).map_err(|e| crate::advanced::error::Error::EncodingError(e.to_string()))
+}
+
+/// A controller verification's outcome as typed [`VerificationIssue`]s.
+fn issues(
+    outcome: std::result::Result<(), keri_controller::error::ControllerError>,
+) -> std::result::Result<(), Vec<VerificationIssue>> {
+    use keri_controller::error::ControllerError;
+    use keri_core::processor::validator::{MoreInfoError, VerificationError};
+
+    match outcome {
+        Ok(()) => Ok(()),
+        Err(ControllerError::VerificationError(errors)) => Err(errors
+            .into_iter()
+            .map(|(error, _description)| match error {
+                VerificationError::VerificationFailure => VerificationIssue::SignatureInvalid,
+                VerificationError::NotEstablishment(seal) => {
+                    VerificationIssue::NotEstablishment { seal }
+                }
+                VerificationError::MissingSignerId => VerificationIssue::MissingSignerId,
+                VerificationError::MissingSignatures => VerificationIssue::MissingSignatures,
+                VerificationError::MoreInfo(MoreInfoError::EventNotFound(seal)) => {
+                    VerificationIssue::MissingEvent { seal }
+                }
+                VerificationError::MoreInfo(MoreInfoError::UnknownIdentifier(id)) => {
+                    VerificationIssue::UnknownSigner { id }
+                }
+                VerificationError::NotCurrent {
+                    signed_with,
+                    current,
+                } => VerificationIssue::NotCurrent {
+                    signed_with,
+                    current,
+                },
+                other => VerificationIssue::Other(other.to_string()),
+            })
+            .collect()),
+        Err(ControllerError::CesrFormatError) => Err(vec![VerificationIssue::StreamFormat(
+            "not a valid CESR stream".into(),
+        )]),
+        Err(other) => Err(vec![VerificationIssue::Other(other.to_string())]),
+    }
 }

@@ -67,6 +67,21 @@ pub enum Error {
     #[error("verification failed: {0}")]
     VerificationFailed(String),
 
+    /// The signature verifies under keys its signer has since rotated away
+    /// from (or by a member a group has since removed), so it does not
+    /// speak for the signer now.
+    #[error(
+        "{signer} signed with its keys at sn {signed_at}, which it has replaced at sn {current}"
+    )]
+    KeysNotCurrent {
+        /// The signer.
+        signer: IdentifierPrefix,
+        /// The establishment event whose keys made the signature.
+        signed_at: u64,
+        /// The signer's latest establishment event known here.
+        current: u64,
+    },
+
     /// Missing KEL event for the given identifier — OOBI may need to be resolved first.
     #[error("missing KEL event for {id}")]
     MissingKelEvent {

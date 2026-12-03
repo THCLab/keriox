@@ -29,10 +29,23 @@ pub enum Error {
     },
 
     /// The signature did not verify against the signer's known keys.
-    #[error("signature check failed: the message was not signed by {claimed} with their current keys (it may be forged, altered, or signed before a key rotation)")]
+    #[error("signature check failed: the message was not signed by {claimed} (it may be forged or altered)")]
     InvalidSignature {
         /// The identity the message claims as its signer.
         claimed: IdentityId,
+    },
+
+    /// The signature verifies, but under keys its signer has since replaced
+    /// (rotated away from, or, for a group, dropped with a removed member).
+    /// It stands as a record of what was signed then, not for the signer now.
+    #[error("{signer} signed with keys it replaced since (its keys at sn {signed_at}, now at sn {current}); this does not speak for {signer} now")]
+    KeysNotCurrent {
+        /// The identity the message claims as its signer.
+        signer: IdentityId,
+        /// The establishment event whose keys made the signature.
+        signed_at: u64,
+        /// The signer's latest establishment event known here.
+        current: u64,
     },
 
     /// A witness could not be reached, even after retrying.

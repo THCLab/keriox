@@ -18,7 +18,7 @@ use keri_keyprovider::{
 };
 use keri_sdk::advanced::membership::{commitment_of, same_key, sign_group_rotation_for_tests};
 use keri_sdk::advanced::store::KeriStore;
-use keri_sdk::advanced::types::{DelegationConfig, IdentifierConfig};
+use keri_sdk::advanced::types::{DelegationConfig, IdentifierConfig, VerificationIssue};
 use keri_sdk::advanced::ProviderKeys;
 use keri_sdk::RetryPolicy;
 use tempfile::TempDir;
@@ -529,6 +529,11 @@ async fn a_partial_reveal_removes_a_member_and_the_rest_sign_as_the_group() {
         .await
         .unwrap();
     assert_eq!(creator.keys_of("id", &identity).len(), 2);
+    let before = creator
+        .provider()
+        .sign_as_group("delegate", &identity, r#"{"hello":"two members"}"#)
+        .await
+        .unwrap();
 
     let sn = creator
         .provider()
@@ -546,12 +551,21 @@ async fn a_partial_reveal_removes_a_member_and_the_rest_sign_as_the_group() {
         .await
         .unwrap();
     assert!(signed.starts_with(r#"{"hello":"group"}"#));
-    creator
-        .store
-        .load("id")
-        .unwrap()
-        .verify_from_cesr(signed.as_bytes())
-        .unwrap();
+    let id = creator.store.load("id").unwrap();
+    id.verify_from_cesr(signed.as_bytes()).unwrap();
+    id.verify_from_cesr_current(signed.as_bytes()).unwrap();
+
+    // What the group signed under its two-member keys stays a record, but
+    // no longer speaks for the group: its keys are now the remaining one's.
+    id.verify_from_cesr(before.as_bytes()).unwrap();
+    let issues = id
+        .verify_from_cesr_current_detailed(before.as_bytes())
+        .unwrap_err();
+    assert!(
+        matches!(issues.as_slice(), [VerificationIssue::NotCurrent { signed_with, current }]
+            if signed_with.sn == 3 && current.sn == 4),
+        "{issues:?}"
+    );
 
     let err = creator
         .provider()

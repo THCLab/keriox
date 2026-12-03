@@ -122,11 +122,19 @@ pub fn sign_json<S: SigningBackend>(
     sign(identifier, signer, json.as_bytes())
 }
 
-/// Verify a CESR-signed envelope against the local KEL.
+/// Verify a CESR-signed envelope as a record of the past.
 ///
 /// Parses the CESR stream, verifies every attached signature against the
-/// current KEL state of the signer, and returns the payload and signer
-/// identifier on success.
+/// key state its seal names, and returns the payload and signer identifier
+/// on success. A signature made before its signer rotated keeps verifying,
+/// so this tells whether the signer's keys *of that time* signed it — not
+/// whether the signer stands behind it now. Whoever holds a rotated-away
+/// key can still sign new payloads that name the old seal, so:
+///
+/// - for a login, an authorisation or anything else acted on now, use
+///   [`verify_current`];
+/// - for a claim that must hold later, anchor its digest in the signer's
+///   KEL, which only its latest keys can extend.
 ///
 /// The signer's KEL must already be known locally — call
 /// [`Identifier::resolve_oobi`] first if you have not seen this signer before.
@@ -145,7 +153,70 @@ pub fn verify(identifier: &Identifier, cesr: &[u8]) -> Result<VerifiedPayload> {
     identifier
         .verify_from_cesr(cesr)
         .map_err(|e| Error::VerificationFailed(e.to_string()))?;
+    open_envelope(identifier, cesr)
+}
 
+/// Verify a CESR-signed envelope against its signer's latest keys.
+///
+/// As [`verify`], and every signature must also be made under its signer's
+/// latest establishment event known here: its current keys, meeting its
+/// current threshold. A signature under keys the signer has rotated away
+/// from, or by a member a group has since removed, is refused whatever
+/// seal it names. Use this for authentication and for anything else the
+/// signer is held to now.
+///
+/// "Latest" means as of the KEL held here. Refresh the signer's KEL first
+/// (from its witnesses or a watcher) when it may have rotated since you
+/// last looked, or a stale copy lets the old keys through.
+///
+/// # Errors
+/// As [`verify`], and:
+/// - [`Error::KeysNotCurrent`] if a signature is under keys the signer has
+///   since replaced.
+/// - [`Error::MissingKelEvent`] if a seal names an event newer than the KEL
+///   held here: refresh it and try again.
+pub fn verify_current(identifier: &Identifier, cesr: &[u8]) -> Result<VerifiedPayload> {
+    identifier
+        .verify_from_cesr_current_detailed(cesr)
+        .map_err(|issues| current_error(&issues))?;
+    open_envelope(identifier, cesr)
+}
+
+/// The most telling error among a current-key verification's issues.
+fn current_error(issues: &[crate::advanced::VerificationIssue]) -> Error {
+    use crate::advanced::VerificationIssue;
+    for issue in issues {
+        match issue {
+            VerificationIssue::NotCurrent {
+                signed_with,
+                current,
+            } => {
+                return Error::KeysNotCurrent {
+                    signer: signed_with.prefix.clone(),
+                    signed_at: signed_with.sn,
+                    current: current.sn,
+                }
+            }
+            VerificationIssue::MissingEvent { seal } => {
+                return Error::MissingKelEvent {
+                    id: seal.prefix.clone(),
+                    event_sai: Some(seal.event_digest()),
+                }
+            }
+            _ => {}
+        }
+    }
+    Error::VerificationFailed(
+        issues
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; "),
+    )
+}
+
+/// The payload and signer of an envelope whose signatures have verified.
+fn open_envelope(identifier: &Identifier, cesr: &[u8]) -> Result<VerifiedPayload> {
     let (json_bytes, sigs) = parse_signed_envelope(cesr)?;
     refuse_final_keys(identifier, &sigs)?;
 

@@ -252,7 +252,16 @@ impl Keri {
         Ok(self.inner.store.remove_alias(alias)?)
     }
 
-    /// Verify a signed message and return its payload and proven signer.
+    /// Verify a signed message as a record and return its payload and
+    /// proven signer.
+    ///
+    /// The signature is checked against the keys the signer held when it
+    /// signed, so a message signed before a key rotation keeps verifying.
+    /// That proves what the signer's keys of that time signed — not that
+    /// the signer stands behind it now, since whoever holds a rotated-away
+    /// key can still sign new messages in its old name. To authenticate
+    /// someone, use [`Keri::authenticate`]; for a claim that must stay
+    /// provable, anchor it in the signer's key history (as credentials are).
     ///
     /// Verification is local: it checks the signature against key histories
     /// already known to this store (your own identities and imported
@@ -260,6 +269,68 @@ impl Keri {
     /// known yet, this fails with [`Error::UnknownSigner`] — import them
     /// first with [`Keri::import_contact`].
     pub fn verify(&self, cesr: &str) -> Result<Verified> {
+        self.verify_as(cesr, false)
+    }
+
+    /// Verify a signed message against its signer's latest keys known to
+    /// this store, without fetching anything: [`Keri::authenticate`]
+    /// without the refresh. A message signed under keys the signer has
+    /// replaced fails with [`Error::KeysNotCurrent`].
+    ///
+    /// Use it when the signer's key history was refreshed just before, or
+    /// is kept current some other way; otherwise a copy that missed a
+    /// rotation lets the old keys through.
+    pub fn verify_current(&self, cesr: &str) -> Result<Verified> {
+        self.verify_as(cesr, true)
+    }
+
+    /// Authenticate a signed message: verify it against the signer's
+    /// latest keys, after fetching the signer's key history again.
+    ///
+    /// This is the check for a login, an approval or anything else the
+    /// signer is held to now. A message signed under keys the signer has
+    /// rotated away from — or, for a group, by a member it has removed —
+    /// fails with [`Error::KeysNotCurrent`], whatever older key state it
+    /// names. The signer's key history is re-fetched from the witness it
+    /// was imported from, and a failed fetch fails the check: a copy that
+    /// cannot be brought up to date might be missing the very rotation
+    /// that retired a stolen key. Your own identities are not fetched.
+    ///
+    /// # Errors
+    /// - [`Error::KeysNotCurrent`] if signed under replaced keys.
+    /// - [`Error::ContactImportFailed`] if the signer's key history cannot
+    ///   be fetched, including for a contact imported offline (re-import it
+    ///   from its OOBI to make it refreshable).
+    /// - As [`Keri::verify`] otherwise.
+    pub async fn authenticate(&self, cesr: &str) -> Result<Verified> {
+        let signer = signer_of(cesr.as_bytes())?;
+        let own = self
+            .identities()?
+            .into_iter()
+            .filter_map(|alias| self.inner.store.load(&alias).ok())
+            .any(|identifier| identifier.id() == signer.as_prefix());
+        if !own {
+            let source = self
+                .inner
+                .store
+                .read_meta(&format!(".contacts/{signer}"), "source")?
+                .ok_or_else(|| Error::ContactImportFailed {
+                    id: signer.to_string(),
+                    cause: "its key history was imported offline, so there is no witness to \
+                            fetch it again from; import it from its OOBI"
+                        .into(),
+                })?;
+            self.import_contact_from(&signer, source.trim()).await?;
+        }
+        self.verify_current(cesr)
+    }
+
+    /// [`Keri::verify`] (`current` false) or [`Keri::verify_current`].
+    ///
+    /// For `current`, every store that knows the signer has a say: one
+    /// whose copy of the signer's key history has seen a rotation refuses
+    /// the old keys even when another store's older copy accepts them.
+    fn verify_as(&self, cesr: &str, current: bool) -> Result<Verified> {
         let bytes = cesr.as_bytes();
         let claimed = signer_of(bytes)?;
 
@@ -269,19 +340,43 @@ impl Keri {
         candidates.extend(self.contact_aliases());
 
         let mut saw_invalid_signature = false;
+        let mut accepted = None;
         for alias in candidates {
             let Ok(identifier) = self.inner.store.load(&alias) else {
                 continue;
             };
-            match identifier.verify_from_cesr_detailed(bytes) {
+            let outcome = if current {
+                identifier.verify_from_cesr_current_detailed(bytes)
+            } else {
+                identifier.verify_from_cesr_detailed(bytes)
+            };
+            match outcome {
                 Ok(()) => {
-                    let verified = crate::advanced::signing::verify(&identifier, bytes)?;
-                    return Ok(Verified {
-                        payload: verified.payload,
-                        signer: IdentityId::from(verified.signer_id),
-                    });
+                    if accepted.is_none() {
+                        let verified = crate::advanced::signing::verify(&identifier, bytes)?;
+                        accepted = Some(Verified {
+                            payload: verified.payload,
+                            signer: IdentityId::from(verified.signer_id),
+                        });
+                    }
+                    if !current {
+                        break;
+                    }
                 }
                 Err(issues) => {
+                    if let Some((signed_at, now)) = issues.iter().find_map(|i| match i {
+                        VerificationIssue::NotCurrent {
+                            signed_with,
+                            current,
+                        } => Some((signed_with.sn, current.sn)),
+                        _ => None,
+                    }) {
+                        return Err(Error::KeysNotCurrent {
+                            signer: claimed,
+                            signed_at,
+                            current: now,
+                        });
+                    }
                     if issues
                         .iter()
                         .any(|i| matches!(i, VerificationIssue::SignatureInvalid))
@@ -295,7 +390,9 @@ impl Keri {
             }
         }
 
-        if saw_invalid_signature {
+        if let Some(verified) = accepted {
+            Ok(verified)
+        } else if saw_invalid_signature {
             Err(Error::InvalidSignature { claimed })
         } else {
             Err(Error::UnknownSigner { id: claimed })

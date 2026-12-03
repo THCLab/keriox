@@ -545,6 +545,13 @@ pub enum VerificationIssue {
     MissingSignerId,
     /// A message in the stream has no signatures attached.
     MissingSignatures,
+    /// The signature is under keys its signer has since rotated away from
+    /// (or, for a group, by a member it has since removed). Reported only
+    /// by the `_current` verifications.
+    NotCurrent {
+        signed_with: keri_core::event::sections::seal::EventSeal,
+        current: keri_core::event::sections::seal::EventSeal,
+    },
     /// The stream is not parseable CESR.
     StreamFormat(String),
     /// Any other verification failure.
@@ -572,6 +579,14 @@ impl std::fmt::Display for VerificationIssue {
                 write!(f, "Signature doesn't contain signing identifier")
             }
             VerificationIssue::MissingSignatures => write!(f, "No signatures attached"),
+            VerificationIssue::NotCurrent {
+                signed_with,
+                current,
+            } => write!(
+                f,
+                "signed under {}'s keys at sn {}, which are now those at sn {}",
+                signed_with.prefix, signed_with.sn, current.sn
+            ),
             VerificationIssue::StreamFormat(e) => write!(f, "Wrong stream format: {}", e),
             VerificationIssue::Other(e) => write!(f, "{}", e),
         }
