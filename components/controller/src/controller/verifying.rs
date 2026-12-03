@@ -8,7 +8,7 @@ use keri_core::{
     },
     oobi::Oobi,
     oobi_manager::storage::OobiStorageBackend,
-    processor::validator::{EventValidator, VerificationError},
+    processor::validator::{EventValidator, MoreInfoError, VerificationError},
 };
 use teliox::registry::RegistryStore;
 
@@ -54,12 +54,59 @@ where
         Ok((oobis, to_verify))
     }
 
+    /// Verifies every message in `stream` against the key state its
+    /// signatures' seals name. A signature made before its signer rotated
+    /// keeps verifying: this answers "did the signer's keys of that time
+    /// sign this?", which is what a record of the past needs. For a
+    /// signature the signer is to be held to now, such as a login or a
+    /// standing authorisation, use [`Self::verify_from_cesr_current`].
     pub fn verify_from_cesr(&self, stream: &[u8]) -> Result<(), ControllerError> {
         let data = parse_cesr_stream_many(stream).map_err(|_e| ControllerError::CesrFormatError)?;
-        self.verify_parsed(&data)
+        self.verify_parsed(&data, false)
     }
 
-    fn verify_parsed(&self, data: &[CesrMessage]) -> Result<(), ControllerError> {
+    /// Verifies every message in `stream`, as [`Self::verify_from_cesr`]
+    /// does, and also requires every transferable signature to be made
+    /// under its signer's latest establishment event known here: its
+    /// current keys and threshold. A signature by keys the signer has
+    /// rotated away from, or by a member a group has since removed, fails
+    /// with [`VerificationError::NotCurrent`], whatever seal it names.
+    ///
+    /// "Latest" is as of the key event logs held here: refresh the
+    /// signer's log first when it may have rotated since. A seal naming an
+    /// event newer than the one held here fails with
+    /// [`MoreInfoError::EventNotFound`], the cue to refresh.
+    pub fn verify_from_cesr_current(&self, stream: &[u8]) -> Result<(), ControllerError> {
+        let data = parse_cesr_stream_many(stream).map_err(|_e| ControllerError::CesrFormatError)?;
+        self.verify_parsed(&data, true)
+    }
+
+    /// Fails unless `sig`, when transferable and sealed to an event,
+    /// names its signer's latest establishment event known here.
+    fn require_current(&self, sig: &Signature) -> Result<(), VerificationError> {
+        let Signature::Transferable(SignerData::EventSeal(seal), _) = sig else {
+            // `LastEstablishment` already means the latest keys; the other
+            // forms either fail verification or cannot rotate.
+            return Ok(());
+        };
+        let latest = self
+            .storage
+            .get_last_establishment_event_seal(&seal.prefix)
+            .ok_or_else(|| MoreInfoError::UnknownIdentifier(seal.prefix.clone()))?;
+        if seal.sn > latest.sn {
+            return Err(MoreInfoError::EventNotFound(seal.clone()).into());
+        }
+        if seal.sn == latest.sn && seal.event_digest() == latest.event_digest() {
+            Ok(())
+        } else {
+            Err(VerificationError::NotCurrent {
+                signed_with: seal.clone(),
+                current: latest,
+            })
+        }
+    }
+
+    fn verify_parsed(&self, data: &[CesrMessage], current: bool) -> Result<(), ControllerError> {
         // A stream with nothing in it vouches for nothing.
         if data.is_empty() {
             return Err(ControllerError::CesrFormatError);
@@ -73,9 +120,12 @@ where
                 if signatures.is_empty() {
                     return Err(VerificationError::MissingSignatures);
                 }
-                signatures
-                    .into_iter()
-                    .try_for_each(|s| self.verify(&payload, &s))
+                signatures.into_iter().try_for_each(|s| {
+                    if current {
+                        self.require_current(&s)?;
+                    }
+                    self.verify(&payload, &s)
+                })
             }) {
                 Ok(_) => true,
                 Err(err) => {
@@ -182,9 +232,12 @@ mod test {
     };
     use tempfile::{Builder, TempDir};
 
+    use keri_core::processor::validator::{MoreInfoError, VerificationError};
+
     use crate::{
         config::ControllerConfig,
         controller::{Controller, RedbIdentifier},
+        error::ControllerError,
     };
 
     struct Signer {
@@ -273,6 +326,92 @@ mod test {
             .verify_from_cesr(br#"{"msg":"hello"}-CAA"#);
 
         assert!(result.is_err(), "expected an error, got {result:?}");
+    }
+
+    async fn rotate(signer: &mut Signer) {
+        signer.keys.rotate().unwrap();
+        let rot = signer
+            .identifier
+            .rotate(
+                vec![BasicPrefix::Ed25519(signer.keys.public_key())],
+                vec![BasicPrefix::Ed25519(signer.keys.next_public_key())],
+                1,
+                vec![],
+                vec![],
+                0,
+            )
+            .await
+            .unwrap();
+        let sig = SelfSigningPrefix::Ed25519Sha512(signer.keys.sign(rot.as_bytes()).unwrap());
+        signer
+            .identifier
+            .finalize_rotate(rot.as_bytes(), sig)
+            .await
+            .unwrap();
+    }
+
+    #[async_std::test]
+    async fn a_signature_under_the_latest_keys_is_current() {
+        let signer = signer().await;
+        let stream = signer.sign_to_cesr(r#"{"msg":"hello"}"#);
+
+        let result = signer.identifier.verify_from_cesr_current(stream.as_bytes());
+
+        assert!(result.is_ok(), "expected success, got {result:?}");
+    }
+
+    #[async_std::test]
+    async fn a_signature_made_before_a_rotation_stays_a_record_but_is_not_current() {
+        let mut signer = signer().await;
+        let before = signer.sign_to_cesr(r#"{"msg":"before"}"#);
+        rotate(&mut signer).await;
+        let after = signer.sign_to_cesr(r#"{"msg":"after"}"#);
+
+        assert!(
+            signer.identifier.verify_from_cesr(before.as_bytes()).is_ok(),
+            "what the old keys signed stays verifiable as a record"
+        );
+        let result = signer.identifier.verify_from_cesr_current(before.as_bytes());
+        assert!(
+            matches!(
+                result,
+                Err(ControllerError::VerificationError(ref errors))
+                    if matches!(errors.as_slice(), [(VerificationError::NotCurrent { .. }, _)])
+            ),
+            "the old keys no longer speak for the signer, got {result:?}"
+        );
+        assert!(
+            signer.identifier.verify_from_cesr_current(after.as_bytes()).is_ok(),
+            "the new keys do"
+        );
+    }
+
+    #[async_std::test]
+    async fn a_seal_newer_than_the_log_held_here_asks_for_a_refresh() {
+        let stale_view = signer().await;
+        let mut signer = signer().await;
+        // The verifier learns the signer's inception only.
+        let icp = signer.identifier.get_own_kel().unwrap();
+        for notice in &icp {
+            stale_view
+                .identifier
+                .known_events
+                .save(&keri_core::actor::prelude::Message::Notice(notice.clone()))
+                .unwrap();
+        }
+        rotate(&mut signer).await;
+        let after = signer.sign_to_cesr(r#"{"msg":"after"}"#);
+
+        let result = stale_view.identifier.verify_from_cesr_current(after.as_bytes());
+
+        assert!(
+            matches!(
+                result,
+                Err(ControllerError::VerificationError(ref errors))
+                    if matches!(errors.as_slice(), [(VerificationError::MoreInfo(MoreInfoError::EventNotFound(_)), _)])
+            ),
+            "expected a request for the newer event, got {result:?}"
+        );
     }
 
     #[async_std::test]

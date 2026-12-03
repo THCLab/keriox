@@ -49,6 +49,15 @@ pub enum VerificationError {
 
     #[error("Needs more info: {0}")]
     MoreInfo(#[from] MoreInfoError),
+
+    /// The signature is under keys its signer has since rotated away from.
+    /// It stands as a record of what was signed then, but not for anything
+    /// the signer is to be held to now.
+    #[error("signed under {signed_with:?}, but the signer's keys are now those of {current:?}")]
+    NotCurrent {
+        signed_with: EventSeal,
+        current: EventSeal,
+    },
 }
 
 #[derive(Error, Debug, Serialize, Deserialize)]

@@ -159,7 +159,17 @@ where
         .map_err(|_e| ControllerError::CesrFormatError)
     }
 
+    /// See [`KnownEvents::verify_from_cesr`](crate::known_events::KnownEvents::verify_from_cesr):
+    /// verifies against the key state each seal names, so it holds for a
+    /// record of the past.
     pub fn verify_from_cesr(&self, stream: &[u8]) -> Result<(), ControllerError> {
         self.known_events.verify_from_cesr(stream)
+    }
+
+    /// See [`KnownEvents::verify_from_cesr_current`](crate::known_events::KnownEvents::verify_from_cesr_current):
+    /// verifies against each signer's latest keys, for a signature the
+    /// signer is to be held to now.
+    pub fn verify_from_cesr_current(&self, stream: &[u8]) -> Result<(), ControllerError> {
+        self.known_events.verify_from_cesr_current(stream)
     }
 }
