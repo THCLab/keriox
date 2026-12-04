@@ -107,13 +107,19 @@ pub struct RedbDatabase {
     accepted_rpy: Arc<AcceptedKsn>,
 }
 
+/// Page cache a database file opened by [`RedbDatabase::new`] may hold.
+/// redb's own default is 1 GiB, more than a small container is given.
+pub const CACHE_SIZE: usize = 64 * 1024 * 1024;
+
 impl RedbDatabase {
-    /// Opens or creates the database file at `db_path`. Deletes key state
-    /// notices that are neither accepted nor escrowed, and shrinks the file
-    /// if it deleted any.
+    /// Opens or creates the database file at `db_path`, with a page cache of
+    /// [`CACHE_SIZE`]. Deletes key state notices that are neither accepted
+    /// nor escrowed, and shrinks the file if it deleted any.
     pub fn new(db_path: &Path) -> Result<Self, RedbError> {
         #[allow(unused_mut)]
-        let mut db = Database::create(db_path)?;
+        let mut db = Database::builder()
+            .set_cache_size(CACHE_SIZE)
+            .create(db_path)?;
         #[cfg(feature = "query")]
         if ksn_log::prune_unreferenced(&db)? > 0 {
             db.compact()?;
