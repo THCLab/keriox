@@ -24,6 +24,8 @@ impl AcceptedKsn {
         Self { ksn_log, pool }
     }
 
+    /// Accepts `reply` as the latest notice its sender gave about its
+    /// subject, and deletes the notice it supersedes.
     pub fn insert(&self, reply: SignedReply) -> Result<(), PostgresError> {
         let (from_who, about_who) = match reply.reply.get_route() {
             ReplyRoute::Ksn(id, ksn) => (id, ksn.state.prefix),
@@ -50,6 +52,16 @@ impl AcceptedKsn {
             .execute(&mut *tx)
             .await?;
 
+            // The notice this one supersedes. Locked until the commit.
+            let superseded: Option<Vec<u8>> = sqlx::query_scalar(
+                "SELECT digest FROM accepted_ksns WHERE about_who = $1 AND from_who = $2 \
+                   FOR UPDATE",
+            )
+            .bind(about_who.to_string())
+            .bind(from_who.to_string())
+            .fetch_optional(&mut *tx)
+            .await?;
+
             // Update the accepted index
             sqlx::query(
                 "INSERT INTO accepted_ksns (about_who, from_who, digest) VALUES ($1, $2, $3) \
@@ -60,6 +72,17 @@ impl AcceptedKsn {
             .bind(serialized_digest.as_ref())
             .execute(&mut *tx)
             .await?;
+
+            // A notice's digest covers its sender and subject, so no other
+            // accepted entry points at the superseded one.
+            if let Some(superseded) =
+                superseded.filter(|previous| previous.as_slice() != serialized_digest.as_slice())
+            {
+                sqlx::query("DELETE FROM ksns WHERE digest = $1")
+                    .bind(superseded)
+                    .execute(&mut *tx)
+                    .await?;
+            }
 
             tx.commit().await?;
             Ok(())

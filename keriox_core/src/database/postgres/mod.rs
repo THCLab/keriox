@@ -741,6 +741,38 @@ mod tests {
             .unwrap();
     }
 
+    /// Only the latest notice a sender gave about a subject is kept.
+    #[cfg(feature = "query")]
+    #[async_std::test]
+    #[ignore]
+    async fn test_postgres_accepting_a_notice_deletes_the_one_it_supersedes() {
+        use crate::query::key_state_notice::fixtures::{kel, ksn_reply};
+
+        let db = setup_db().await;
+        let kel = kel();
+        let (older, newer) = (ksn_reply(&kel, 3), ksn_reply(&kel, 8));
+        let stored = |reply: &SignedReply| {
+            let digest = rkyv_adapter::serialize_said(&reply.reply.digest().unwrap()).unwrap();
+            let pool = db.pool.clone();
+            async move {
+                sqlx::query_scalar::<_, i64>("SELECT count(*) FROM ksns WHERE digest = $1")
+                    .bind(digest.as_slice())
+                    .fetch_one(&pool)
+                    .await
+                    .unwrap()
+            }
+        };
+
+        db.save_reply(older.clone()).unwrap();
+        db.save_reply(newer.clone()).unwrap();
+        // The same notice again leaves it in place.
+        db.save_reply(newer.clone()).unwrap();
+
+        assert_eq!(stored(&older).await, 0);
+        assert_eq!(stored(&newer).await, 1);
+        assert_eq!(db.get_reply(&kel.id, &kel.id), Some(newer));
+    }
+
     #[async_std::test]
     #[ignore]
     async fn test_postgres_migrations() {

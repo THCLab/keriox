@@ -5,7 +5,7 @@ use said::SelfAddressingIdentifier;
 #[cfg(feature = "storage-redb")]
 use crate::database::redb::{
     escrow_database::SnKeyDatabase,
-    ksn_log::{AcceptedKsn, KsnLogDatabase},
+    ksn_log::{AcceptedKsn, KsnLogDatabase, REPLY_ESCROW_TABLE},
     RedbDatabase, RedbError,
 };
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
         notification::{Notification, NotificationBus, Notifier},
         validator::{EventValidator, MoreInfoError, VerificationError},
     },
-    query::reply_event::{ReplyEvent, ReplyRoute, SignedReply},
+    query::reply_event::{ReplyRoute, SignedReply},
 };
 
 #[cfg(feature = "storage-redb")]
@@ -32,7 +32,7 @@ impl ReplyEscrow<RedbDatabase> {
     pub fn new(events_db: Arc<RedbDatabase>) -> Self {
         let acc = Arc::new(AcceptedKsn::new(events_db.db.clone()).unwrap());
         let reply_esc_db = Arc::new(SnKeyReplyEscrow::new(
-            Arc::new(SnKeyDatabase::new(events_db.db.clone(), "reply_escrow").unwrap()),
+            Arc::new(SnKeyDatabase::new(events_db.db.clone(), REPLY_ESCROW_TABLE).unwrap()),
             acc.ksn_log.clone(),
         ));
         Self {
@@ -79,13 +79,13 @@ impl ReplyEscrow<RedbDatabase> {
             let validator = EventValidator::new(self.events_db.clone());
             match validator.process_signed_ksn_reply(&sig_rep) {
                 Ok(_) => {
-                    self.escrowed_reply.remove(&sig_rep.reply);
+                    // Accepted first, so that leaving the escrow keeps it.
                     self.accepted_ksn.insert(sig_rep.clone())?;
+                    self.escrowed_reply.remove(&sig_rep)?;
                 }
                 Err(Error::SignatureVerificationError)
                 | Err(Error::QueryError(QueryError::StaleRpy)) => {
-                    // remove from escrow
-                    self.escrowed_reply.remove(&sig_rep.reply);
+                    self.escrowed_reply.remove(&sig_rep)?;
                 }
                 Err(Error::EventOutOfOrderError)
                 | Err(Error::VerificationError(VerificationError::MoreInfo(
@@ -151,15 +151,19 @@ impl SnKeyReplyEscrow {
             .map(move |said| self.log.get_signed_reply(&said).unwrap().unwrap()))
     }
 
-    pub fn remove(&self, event: &ReplyEvent) {
-        let said = event.digest().unwrap();
+    /// Takes `reply` out of the escrow, and deletes it unless it is the
+    /// accepted notice.
+    pub fn remove(&self, reply: &SignedReply) -> Result<(), RedbError> {
+        let event = &reply.reply;
+        let said = event.digest().map_err(|_e| RedbError::MissingDigest)?;
         let id = event.get_prefix();
         let sn = match &event.data.data {
             ReplyRoute::Ksn(_identifier_prefix, key_state_notice) => key_state_notice.state.sn,
             // Only key state notices are escrowed.
-            _ => return,
+            _ => return Ok(()),
         };
-        self.escrow.remove(&id, sn, &said).unwrap();
+        self.escrow.remove(&id, sn, &said)?;
+        self.log.remove_unless_accepted(reply)
     }
 
     pub fn contains(
@@ -205,7 +209,7 @@ mod tests {
         };
 
         assert!(rpy_escrow.escrowed_reply.insert(&rpy).is_err());
-        rpy_escrow.escrowed_reply.remove(&rpy.reply);
+        rpy_escrow.escrowed_reply.remove(&rpy).unwrap();
     }
 
     #[test]

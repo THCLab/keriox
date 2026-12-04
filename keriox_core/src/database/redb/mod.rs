@@ -81,6 +81,8 @@ pub enum RedbError {
     UnsupportedLayout(u64),
     #[error("Migrating stored key events failed: {0}")]
     Migration(String),
+    #[error("Compacting the database failed: {0}")]
+    Compaction(#[from] redb::CompactionError),
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -106,9 +108,17 @@ pub struct RedbDatabase {
 }
 
 impl RedbDatabase {
+    /// Opens or creates the database file at `db_path`. Deletes key state
+    /// notices that are neither accepted nor escrowed, and shrinks the file
+    /// if it deleted any.
     pub fn new(db_path: &Path) -> Result<Self, RedbError> {
-        let db = Arc::new(Database::create(db_path)?);
-        Self::from_database(db)
+        #[allow(unused_mut)]
+        let mut db = Database::create(db_path)?;
+        #[cfg(feature = "query")]
+        if ksn_log::prune_unreferenced(&db)? > 0 {
+            db.compact()?;
+        }
+        Self::from_database(Arc::new(db))
     }
 
     /// Database backed by redb's in-memory backend — nothing touches disk.
@@ -122,7 +132,10 @@ impl RedbDatabase {
     }
 
     /// Build on an already-open redb `Database` (file-backed or in-memory).
+    /// Deletes key state notices that are neither accepted nor escrowed.
     pub fn from_database(db: Arc<Database>) -> Result<Self, RedbError> {
+        #[cfg(feature = "query")]
+        ksn_log::prune_unreferenced(&db)?;
         let log_db = Arc::new(LogDatabase::new(db.clone())?);
         // Create tables
         let write_txn = db.begin_write()?;
