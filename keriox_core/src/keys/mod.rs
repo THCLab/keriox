@@ -134,8 +134,7 @@ impl PrivateKey {
     }
 
     pub fn sign_p256(&self, msg: &[u8]) -> Result<Vec<u8>, KeysError> {
-        let sk =
-            P256SigningKey::from_bytes(&self.key).map_err(|_| KeysError::EcdsaError)?;
+        let sk = P256SigningKey::from_bytes(&self.key).map_err(|_| KeysError::EcdsaError)?;
         let sig: P256Signature = P256Signer::sign(&sk, msg);
         Ok(sig.as_ref().to_vec())
     }

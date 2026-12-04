@@ -268,8 +268,7 @@ mod tests {
         ))
         .to_cesr()
         .unwrap();
-        let Ok(Message::Op(Op::Reply(rpy))) =
-            Message::try_from(parse_cesr_stream(&ksn).unwrap())
+        let Ok(Message::Op(Op::Reply(rpy))) = Message::try_from(parse_cesr_stream(&ksn).unwrap())
         else {
             panic!("fixture must be a reply")
         };

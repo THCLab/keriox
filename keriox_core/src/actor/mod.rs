@@ -5,6 +5,8 @@ use std::convert::TryFrom;
 use serde::{Deserialize, Serialize};
 
 use crate::event_message::cesr_adapter::parse_cesr_stream_many;
+#[cfg(feature = "exchange")]
+use crate::exchange::{Exchange, ForwardTopic, SignedExchange};
 #[cfg(feature = "oobi-manager")]
 use crate::oobi_manager::{storage::OobiStorageBackend, OobiManager};
 #[cfg(feature = "query")]
@@ -28,10 +30,6 @@ use crate::{
     },
     prefix::IdentifierPrefix,
     processor::Processor,
-};
-#[cfg(feature = "exchange")]
-use crate::{
-    exchange::{Exchange, ForwardTopic, SignedExchange},
 };
 pub use cesrox::cesr_proof::MaterialPath;
 
@@ -201,11 +199,7 @@ pub fn verify_forward<D: EventDatabase>(
     // seals: a key event.
     let forwarded = match exn.nested.as_slice() {
         [Message::Notice(Notice::Event(event))] => event,
-        [_] => {
-            return Err(Error::SemanticError(
-                "a forward carries a key event".into(),
-            ))
-        }
+        [_] => return Err(Error::SemanticError("a forward carries a key event".into())),
         nested => {
             return Err(Error::SemanticError(format!(
                 "a forward carries one message, this one {}",

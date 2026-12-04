@@ -19,7 +19,9 @@ use keri_sdk::Keri;
 /// is not set. Drops and recreates the named database so each run is clean.
 fn prepare_database() -> Option<String> {
     let url = std::env::var("DATABASE_URL").ok()?;
-    let (base, db_name) = url.rsplit_once('/').expect("DATABASE_URL must include a db name");
+    let (base, db_name) = url
+        .rsplit_once('/')
+        .expect("DATABASE_URL must include a db name");
 
     async_std::task::block_on(async {
         use sqlx::postgres::PgPoolOptions;
@@ -65,8 +67,7 @@ async fn postgres_identity_lifecycle() {
             .unwrap();
         let envelope =
             keri_sdk::advanced::signing::sign(&id, &signer, b"stored in postgres").unwrap();
-        let verified =
-            keri_sdk::advanced::signing::verify(&id, envelope.cesr.as_bytes()).unwrap();
+        let verified = keri_sdk::advanced::signing::verify(&id, envelope.cesr.as_bytes()).unwrap();
         assert_eq!(verified.payload, b"stored in postgres");
 
         store.rotate("alice").await.unwrap();
@@ -82,7 +83,10 @@ async fn postgres_identity_lifecycle() {
 
     // The pre-rotation history is intact, so signing and rotation continue.
     let signed = alice.sign(b"after reopen").await.unwrap();
-    assert_eq!(keri.verify(signed.as_cesr()).unwrap().payload, b"after reopen");
+    assert_eq!(
+        keri.verify(signed.as_cesr()).unwrap().payload,
+        b"after reopen"
+    );
     alice.rotate().await.unwrap();
     let again = alice.sign(b"second rotation").await.unwrap();
     assert_eq!(&keri.verify(again.as_cesr()).unwrap().signer, alice.id());

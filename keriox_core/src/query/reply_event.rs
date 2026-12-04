@@ -432,7 +432,10 @@ pub mod tests {
                 }
                 ("endpoint", ReplyRoute::OobiEndpoint(id, Role::Witness, loc)) => {
                     assert_eq!(id.to_string(), aid);
-                    assert_eq!(loc.eid.to_string(), "BGKV6v93ue5L5wsgk75t6j8TcdgABMN9x-eIyPi96J3B");
+                    assert_eq!(
+                        loc.eid.to_string(),
+                        "BGKV6v93ue5L5wsgk75t6j8TcdgABMN9x-eIyPi96J3B"
+                    );
                 }
                 (kind, route) => panic!("{kind} read as {route:?}"),
             }
@@ -452,8 +455,10 @@ pub mod tests {
             r#"{"r":"/oobi/EPR7FWsN3tOM8PqfMap2FRfF4MFQ4v3ZXjBUcMVtvhmB/butler","a":{"eid":"BGKV6v93ue5L5wsgk75t6j8TcdgABMN9x-eIyPi96J3B","scheme":"https","url":"https://example.com/"}}"#,
             r#"{"r":"/oobi/process/extra","a":{"i":"EPR7FWsN3tOM8PqfMap2FRfF4MFQ4v3ZXjBUcMVtvhmB","url":"https://example.com/"}}"#,
         ] {
-            assert!(serde_json::from_str::<ReplyRoute>(route).is_err(), "{route}");
+            assert!(
+                serde_json::from_str::<ReplyRoute>(route).is_err(),
+                "{route}"
+            );
         }
     }
 }
-

@@ -39,12 +39,11 @@ impl PostgresController {
         let mut query_db_path = db_path;
         query_db_path.push("query_cache");
 
-        let events =
-            Arc::new(
-                PostgresKnownEvents::with_postgres(database_url, escrow_config)
-                    .await?
-                    .with_version(keri_version),
-            );
+        let events = Arc::new(
+            PostgresKnownEvents::with_postgres(database_url, escrow_config)
+                .await?
+                .with_version(keri_version),
+        );
 
         let query_cache = Arc::new(IdentifierCache::new(&query_db_path)?);
 

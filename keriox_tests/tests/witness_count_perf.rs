@@ -10,7 +10,11 @@
 //! `controller.verify` call and the full KEL-fetch + verify cycle are
 //! timed and printed.
 
-use std::{net::Ipv4Addr, sync::Arc, time::{Duration, Instant}};
+use std::{
+    net::Ipv4Addr,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use keri_controller::{
     config::ControllerConfig, controller::Controller, error::ControllerError,
@@ -122,8 +126,7 @@ async fn run_scenario(
 
     // Sign a payload.
     let payload = format!("hello from {label}").into_bytes();
-    let payload_sig =
-        vec![SelfSigningPrefix::Ed25519Sha512(signer_km.sign(&payload)?)];
+    let payload_sig = vec![SelfSigningPrefix::Ed25519Sha512(signer_km.sign(&payload)?)];
     let signature = signer.sign_data(&payload, &payload_sig)?;
 
     // ---- Verifier ----
@@ -154,8 +157,7 @@ async fn run_scenario(
         .resolve_oobi(&Oobi::Location(watcher_oobi.clone()))
         .await?;
     let add_watcher = verifier.add_watcher(IdentifierPrefix::Basic(watcher_id.clone()))?;
-    let aw_sig =
-        SelfSigningPrefix::Ed25519Sha512(verifier_km.sign(add_watcher.as_bytes())?);
+    let aw_sig = SelfSigningPrefix::Ed25519Sha512(verifier_km.sign(add_watcher.as_bytes())?);
     verifier
         .finalize_add_watcher(add_watcher.as_bytes(), aw_sig)
         .await?;
@@ -164,9 +166,7 @@ async fn run_scenario(
     for w in witnesses {
         let oobi = Oobi::Location(w.oobi.clone());
         verifier.resolve_oobi(&oobi).await?;
-        verifier
-            .send_oobi_to_watcher(&verifier.id(), &oobi)
-            .await?;
+        verifier.send_oobi_to_watcher(&verifier.id(), &oobi).await?;
     }
     // Bind the signer to (at least) one of the witnesses for the watcher.
     let signer_endrole = EndRole {
@@ -185,9 +185,8 @@ async fn run_scenario(
         .query_watchers(&event_seal)?
         .into_iter()
         .map(|qry| {
-            let s = SelfSigningPrefix::Ed25519Sha512(
-                verifier_km.sign(&qry.encode().unwrap()).unwrap(),
-            );
+            let s =
+                SelfSigningPrefix::Ed25519Sha512(verifier_km.sign(&qry.encode().unwrap()).unwrap());
             (qry, s)
         })
         .collect();

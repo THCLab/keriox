@@ -99,7 +99,10 @@ async fn tampered_message_is_rejected(infra: &mut TestInfra) {
         .build()
         .await
         .unwrap();
-    bob_keri.import_contact(&alice.kel().unwrap()).await.unwrap();
+    bob_keri
+        .import_contact(&alice.kel().unwrap())
+        .await
+        .unwrap();
 
     let signed = alice.sign(b"pay 10 to carol").await.unwrap();
 

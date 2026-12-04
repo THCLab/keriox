@@ -3,10 +3,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-#[cfg(feature = "storage-redb")]
-use crate::event_message::keri_version::KeriVersion;
 use crate::database::redb::RedbDatabase;
 use crate::event_message::cesr_adapter::parse_cesr_stream;
+#[cfg(feature = "storage-redb")]
+use crate::event_message::keri_version::KeriVersion;
 use crate::{
     database::{EscrowCreator, EventDatabase},
     processor::escrow::{
@@ -224,14 +224,13 @@ impl<K: KeyManager> SimpleController<K, RedbDatabase, RedbOobiStorage> {
 
     #[cfg(feature = "oobi")]
     pub fn add_watcher(&self, watcher_id: &IdentifierPrefix) -> Result<Op, Error> {
-        let end_role =
-            event_generator::generate_end_role(
-                &self.prefix(),
-                watcher_id,
-                Role::Watcher,
-                true,
-                KeriVersion::V1_0,
-            );
+        let end_role = event_generator::generate_end_role(
+            &self.prefix(),
+            watcher_id,
+            Role::Watcher,
+            true,
+            KeriVersion::V1_0,
+        );
         let sed: Vec<u8> = end_role.encode()?;
         let sig = self.key_manager.clone().lock().unwrap().sign(&sed)?;
         let att_sig = IndexedSignature::new_both_same(SelfSigningPrefix::Ed25519Sha512(sig), 0);
@@ -553,11 +552,11 @@ impl<K: KeyManager> SimpleController<K, RedbDatabase, RedbOobiStorage> {
     ) -> Result<SignedExchange, Error> {
         let exn_message = Exchange::forward(receipient, topic, &data.event_message.encode()?)
             .to_message(
-            &self.prefix,
-            receipient,
-            SerializationFormats::JSON,
-            HashFunctionCode::Blake3_256,
-        );
+                &self.prefix,
+                receipient,
+                SerializationFormats::JSON,
+                HashFunctionCode::Blake3_256,
+            );
 
         let ssp = {
             SelfSigningPrefix::Ed25519Sha512(

@@ -383,10 +383,7 @@ pub(crate) mod tests {
 
         /// The Issuer's signature on `data`, bound to its latest
         /// establishment event, as an exchange carries it.
-        pub(crate) fn sign(
-            &self,
-            data: &[u8],
-        ) -> keri_core::event_message::signature::Signature {
+        pub(crate) fn sign(&self, data: &[u8]) -> keri_core::event_message::signature::Signature {
             use keri_core::event_message::signature::{Signature, SignerData};
             let seal = self
                 .storage

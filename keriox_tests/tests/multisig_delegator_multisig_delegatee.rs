@@ -1,6 +1,4 @@
-use keri_controller::{
-    error::ControllerError, ActionRequired, KeyManager, SelfSigningPrefix,
-};
+use keri_controller::{error::ControllerError, ActionRequired, KeyManager, SelfSigningPrefix};
 use keri_core::actor::prelude::Message;
 use keri_tests::{
     collect_receipts, handle_delegation_request, settings::InfrastructureContext, setup_identifier,
@@ -164,23 +162,15 @@ async fn multi_delegator_multi_delegatee(
     // Setup delegatee identifier. It will be multisig group.
     // Setup identifier for first group participant.
     let delegatee_root_0 = Builder::new().prefix("test-db01").tempdir().unwrap();
-    let (mut delegatee_identifier1, delegatee_km1, _delegatee_controller1) = setup_identifier(
-        delegatee_root_0.path(),
-        vec![witness_oobi.clone()],
-        None,
-    )
-    .await;
+    let (mut delegatee_identifier1, delegatee_km1, _delegatee_controller1) =
+        setup_identifier(delegatee_root_0.path(), vec![witness_oobi.clone()], None).await;
 
     assert!(delegatee_identifier1.get_own_kel().is_some());
 
     // Setup identifier for second group participant.
     let delegatee_root_1 = Builder::new().prefix("test-db02").tempdir().unwrap();
-    let (mut delegatee_identifier2, delegatee_km2, _delegatee_controller2) = setup_identifier(
-        delegatee_root_1.path(),
-        vec![witness_oobi.clone()],
-        None,
-    )
-    .await;
+    let (mut delegatee_identifier2, delegatee_km2, _delegatee_controller2) =
+        setup_identifier(delegatee_root_1.path(), vec![witness_oobi.clone()], None).await;
 
     assert!(delegatee_identifier2.get_own_kel().is_some());
 

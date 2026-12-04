@@ -172,7 +172,11 @@ fn a_keri_2_reply_from_its_sender_is_accepted() {
     let fx = setup();
     let signer = Signer::new();
     let eid = BasicPrefix::Ed25519NT(signer.public_key());
-    let rpy = location(&eid, &IdentifierPrefix::Basic(eid.clone()), KeriVersion::V2_0);
+    let rpy = location(
+        &eid,
+        &IdentifierPrefix::Basic(eid.clone()),
+        KeriVersion::V2_0,
+    );
     let raw = String::from_utf8(rpy.encode().unwrap()).unwrap();
     assert!(field(&raw, "d") < field(&raw, "i"), "{raw}");
     assert!(field(&raw, "i") < field(&raw, "dt"), "{raw}");
@@ -215,7 +219,11 @@ fn a_keri_2_reply_without_a_sender_is_refused() {
     let signer = Signer::new();
     let eid = BasicPrefix::Ed25519NT(signer.public_key());
     let rpy = with_sender(
-        location(&eid, &IdentifierPrefix::Basic(eid.clone()), KeriVersion::V2_0),
+        location(
+            &eid,
+            &IdentifierPrefix::Basic(eid.clone()),
+            KeriVersion::V2_0,
+        ),
         None,
     );
     assert!(send_reply(&fx, rpy, &signer).is_err());

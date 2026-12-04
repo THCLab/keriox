@@ -62,9 +62,8 @@ impl RedbController {
             keri_version,
         } = config;
 
-        let events = Arc::new(
-            RedbKnownEvents::new_in_memory(escrow_config)?.with_version(keri_version),
-        );
+        let events =
+            Arc::new(RedbKnownEvents::new_in_memory(escrow_config)?.with_version(keri_version));
         let query_cache = Arc::new(IdentifierCache::new_in_memory()?);
         let comm = Arc::new(Communication {
             events: events.clone(),

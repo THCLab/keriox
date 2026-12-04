@@ -307,9 +307,7 @@ impl<S: OobiStorageBackend> Witness<S> {
         signer: Arc<Signer>,
         version: KeriVersion,
     ) -> Result<SignedReply, Error> {
-        let ksn = self
-            .event_storage
-            .get_ksn_for_prefix(prefix, version)?;
+        let ksn = self.event_storage.get_ksn_for_prefix(prefix, version)?;
         let rpy = ReplyEvent::new_reply(
             ReplyRoute::Ksn(IdentifierPrefix::Basic(self.prefix.clone()), ksn),
             &IdentifierPrefix::Basic(self.prefix.clone()),

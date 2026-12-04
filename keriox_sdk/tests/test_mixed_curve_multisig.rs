@@ -14,9 +14,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use keri_controller::{BasicPrefix, IdentifierPrefix, SelfSigningPrefix};
-use keri_sdk::advanced::{
-    multisig, store::KeriStore, types::IdentifierConfig, Identifier, Signer,
-};
+use keri_sdk::advanced::{multisig, store::KeriStore, types::IdentifierConfig, Identifier, Signer};
 
 fn ingest_kel(src: &Identifier, dst: &Identifier) {
     if let Some(kel) = src.get_own_kel() {
@@ -87,11 +85,9 @@ async fn mixed_curve_2_of_2_multisig_inception() {
     // Assemble a single fully-signed group inception notice. The
     // helper attaches both indexed signatures, each carrying its own
     // SelfSigning code, so verifiers dispatch per-index.
-    let signed_notice = multisig::merge_group_signatures(
-        icp_bytes,
-        vec![(0, alice_sig), (1, bob_sig)],
-    )
-    .expect("merge must succeed for a valid icp");
+    let signed_notice =
+        multisig::merge_group_signatures(icp_bytes, vec![(0, alice_sig), (1, bob_sig)])
+            .expect("merge must succeed for a valid icp");
 
     // Both sides ingest the same fully-signed notice. The escrow
     // resolves immediately because all signatures are attached.

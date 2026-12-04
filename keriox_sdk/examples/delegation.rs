@@ -18,7 +18,11 @@ async fn main() -> keri_sdk::Result<()> {
     let keri = Keri::open(dir.path())?;
 
     // Alice's main identity.
-    let alice = keri.new_identity("alice").witness(&witness_url).build().await?;
+    let alice = keri
+        .new_identity("alice")
+        .witness(&witness_url)
+        .build()
+        .await?;
 
     // Step 1 — the phone requests delegation from Alice.
     let handle = keri

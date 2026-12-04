@@ -9,9 +9,7 @@ use crate::{
     error::Error,
     event::sections::seal::EventSeal,
     prefix::{
-        cesr_adapter::{
-            from_trans_idx_sig_group, receipt_couple, trans_idx_sig_group,
-        },
+        cesr_adapter::{from_trans_idx_sig_group, receipt_couple, trans_idx_sig_group},
         BasicPrefix, IdentifierPrefix, IndexedSignature, SelfSigningPrefix,
     },
     processor::event_storage::EventStorage,

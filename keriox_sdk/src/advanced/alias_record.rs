@@ -58,7 +58,9 @@ impl KeriStore {
     /// Where `alias`'s witnesses are, in the order they were configured;
     /// empty when none are recorded.
     pub fn witness_locations(&self, alias: &str) -> Result<Vec<LocationScheme>> {
-        Ok(self.read_record(alias, WITNESSES_FIELD)?.unwrap_or_default())
+        Ok(self
+            .read_record(alias, WITNESSES_FIELD)?
+            .unwrap_or_default())
     }
 
     /// Replace the witness locations recorded for `alias`.
@@ -88,7 +90,12 @@ impl KeriStore {
         }
     }
 
-    fn write_record<T: Serialize + ?Sized>(&self, alias: &str, field: &str, value: &T) -> Result<()> {
+    fn write_record<T: Serialize + ?Sized>(
+        &self,
+        alias: &str,
+        field: &str,
+        value: &T,
+    ) -> Result<()> {
         let content = serde_json::to_string(value)
             .map_err(|e| Error::PersistenceError(format!("cannot encode {field}: {e}")))?;
         self.write_meta(alias, field, &content)
@@ -164,7 +171,9 @@ mod tests {
         .unwrap();
         std::fs::write(
             alias_dir.join("witnesses.json"),
-            format!(r#"[ {{ "eid": "{EID_A}", "scheme": "http", "url": "http://w1.example:5631/" }} ]"#),
+            format!(
+                r#"[ {{ "eid": "{EID_A}", "scheme": "http", "url": "http://w1.example:5631/" }} ]"#
+            ),
         )
         .unwrap();
         std::fs::write(alias_dir.join("watchers.json"), "").unwrap();
@@ -182,7 +191,10 @@ mod tests {
         for file in ["key_state.json", "witnesses.json", "watchers.json"] {
             std::fs::remove_file(alias_dir.join(file)).unwrap();
         }
-        assert_eq!(store.key_labels("alice").unwrap().unwrap().current_label, "alice_v3");
+        assert_eq!(
+            store.key_labels("alice").unwrap().unwrap().current_label,
+            "alice_v3"
+        );
         assert_eq!(store.witness_locations("alice").unwrap(), witnesses);
         let _ = std::fs::remove_dir_all(root);
     }
@@ -191,7 +203,9 @@ mod tests {
     fn a_corrupt_record_is_an_error_not_an_absence() {
         let root = temp_root("corrupt");
         let store = KeriStore::open_with_storage(root.clone(), StorageConfig::InMemory).unwrap();
-        store.write_meta("alice", KEY_LABELS_FIELD, "{not json").unwrap();
+        store
+            .write_meta("alice", KEY_LABELS_FIELD, "{not json")
+            .unwrap();
         assert!(store.key_labels("alice").is_err());
         let _ = std::fs::remove_dir_all(root);
     }

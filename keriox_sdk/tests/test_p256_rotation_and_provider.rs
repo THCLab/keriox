@@ -14,9 +14,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use keri_controller::{BasicPrefix, IdentifierPrefix};
-use keri_keyprovider::{
-    software::SoftwareKeyProvider, KeyProvider, SignatureAlgorithm,
-};
+use keri_keyprovider::{software::SoftwareKeyProvider, KeyProvider, SignatureAlgorithm};
 use keri_sdk::advanced::{operations, store::KeriStore, types::IdentifierConfig, KeriSigner};
 
 #[tokio::test]
@@ -61,10 +59,7 @@ async fn p256_rotation_stays_p256_across_multiple_rounds() {
 async fn ed25519_rotation_still_stays_ed25519() {
     // Regression: the new algorithm-detecting rotate path must not
     // accidentally break the default Ed25519 case.
-    let root = tempfile::Builder::new()
-        .prefix("ed-rot")
-        .tempdir()
-        .unwrap();
+    let root = tempfile::Builder::new().prefix("ed-rot").tempdir().unwrap();
     let store = KeriStore::open(PathBuf::from(root.path())).unwrap();
 
     let (id, _) = store
@@ -104,7 +99,10 @@ async fn p256_inception_through_software_keyprovider() {
         false,
     );
 
-    let tmp = tempfile::Builder::new().prefix("p256-kp").tempdir().unwrap();
+    let tmp = tempfile::Builder::new()
+        .prefix("p256-kp")
+        .tempdir()
+        .unwrap();
     let db = tmp.path().join("db");
 
     let id = operations::create_identifier(

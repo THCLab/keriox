@@ -273,17 +273,17 @@ pub async fn watcher_forward_ksn() -> Result<(), ActorError> {
 /// regardless of which reply lands in the store first.
 #[actix_web::test]
 async fn latest_loc_scheme_picks_newest_dt() -> Result<(), ActorError> {
+    use chrono::{DateTime, FixedOffset, TimeZone};
+    use keri_controller::SelfSigningPrefix;
+    use keri_core::actor::prelude::{HashFunctionCode, SerializationFormats};
     use keri_core::{
         event_message::msg::KeriEvent,
         event_message::timestamped::Timestamped,
         oobi::{LocationScheme, Scheme},
-        query::reply_event::{ReplyEvent, ReplyRoute, SignedReply},
         prefix::BasicPrefix,
+        query::reply_event::{ReplyEvent, ReplyRoute, SignedReply},
         signer::Signer,
     };
-    use keri_controller::SelfSigningPrefix;
-    use chrono::{DateTime, FixedOffset, TimeZone};
-    use keri_core::actor::prelude::{HashFunctionCode, SerializationFormats};
 
     // A witness identity: any non-transferable Ed25519 key will do — the watcher only
     // checks that signatures on the loc replies verify against the eid,
@@ -295,7 +295,10 @@ async fn latest_loc_scheme_picks_newest_dt() -> Result<(), ActorError> {
 
     // Spin up a watcher with on-disk redb so the OOBI manager exercises
     // the same storage path production uses.
-    let root = Builder::new().prefix("watcher-loc-scheme-test").tempdir().unwrap();
+    let root = Builder::new()
+        .prefix("watcher-loc-scheme-test")
+        .tempdir()
+        .unwrap();
     let dummy_public = Url::parse("http://watcher-under-test/").unwrap();
     let watcher = Watcher::setup_with_redb(WatcherConfig {
         public_address: dummy_public,
@@ -347,35 +350,59 @@ async fn latest_loc_scheme_picks_newest_dt() -> Result<(), ActorError> {
 
     // Case 1: ingest http first, then https. https has the newer dt
     // so it must win regardless of which row redb ranges first.
-    watcher.watcher_data.process_reply(http_reply.clone()).unwrap();
-    watcher.watcher_data.process_reply(https_reply.clone()).unwrap();
+    watcher
+        .watcher_data
+        .process_reply(http_reply.clone())
+        .unwrap();
+    watcher
+        .watcher_data
+        .process_reply(https_reply.clone())
+        .unwrap();
 
     let picked = watcher.watcher_data.latest_loc_scheme(&witness_eid)?;
-    assert_eq!(picked.scheme, Scheme::Https,
+    assert_eq!(
+        picked.scheme,
+        Scheme::Https,
         "after a http→https migration the newer-dt reply must win even though \
-         redb stores http under a lexicographically-smaller scheme key");
+         redb stores http under a lexicographically-smaller scheme key"
+    );
     assert_eq!(picked.url.unwrap().as_str(), "https://witness-under-test/");
 
     // Case 2: insertion order should not affect the outcome. Use a
     // fresh watcher so the previous replies don't leak in.
-    let root2 = Builder::new().prefix("watcher-loc-scheme-test-2").tempdir().unwrap();
+    let root2 = Builder::new()
+        .prefix("watcher-loc-scheme-test-2")
+        .tempdir()
+        .unwrap();
     let watcher2 = Watcher::setup_with_redb(WatcherConfig {
         public_address: Url::parse("http://watcher-under-test-2/").unwrap(),
         db_path: root2.path().to_owned(),
         ..Default::default()
     })?;
-    watcher2.watcher_data.process_reply(https_reply.clone()).unwrap();
-    watcher2.watcher_data.process_reply(http_reply.clone()).unwrap();
+    watcher2
+        .watcher_data
+        .process_reply(https_reply.clone())
+        .unwrap();
+    watcher2
+        .watcher_data
+        .process_reply(http_reply.clone())
+        .unwrap();
 
     let picked2 = watcher2.watcher_data.latest_loc_scheme(&witness_eid)?;
-    assert_eq!(picked2.scheme, Scheme::Https,
-        "insertion order must not influence the selection");
+    assert_eq!(
+        picked2.scheme,
+        Scheme::Https,
+        "insertion order must not influence the selection"
+    );
     assert_eq!(picked2.url.unwrap().as_str(), "https://witness-under-test/");
 
     // Case 3: empty OOBI store yields NoLocation, not a panic or stale
     // value. Use yet another fresh watcher so the assertion does not
     // depend on test execution order.
-    let root3 = Builder::new().prefix("watcher-loc-scheme-test-3").tempdir().unwrap();
+    let root3 = Builder::new()
+        .prefix("watcher-loc-scheme-test-3")
+        .tempdir()
+        .unwrap();
     let watcher3 = Watcher::setup_with_redb(WatcherConfig {
         public_address: Url::parse("http://watcher-under-test-3/").unwrap(),
         db_path: root3.path().to_owned(),
@@ -508,10 +535,7 @@ mod abandonment {
     async fn a_restarted_watcher_keeps_the_logs_it_holds() {
         let fx = setup();
         let known = incept(&fx);
-        let Fixture {
-            _dir: db,
-            watcher,
-        } = fx;
+        let Fixture { _dir: db, watcher } = fx;
         drop(watcher);
 
         let watcher = Watcher::setup_with_redb(WatcherConfig {
@@ -536,10 +560,7 @@ mod abandonment {
         poller.subscribe(subscribed.id.clone());
         poller.track_aid(untracked.id.clone());
         poller.untrack_aid(&untracked.id);
-        let Fixture {
-            _dir: db,
-            watcher,
-        } = fx;
+        let Fixture { _dir: db, watcher } = fx;
         drop(watcher);
 
         let watcher = Watcher::setup_with_redb(WatcherConfig {
@@ -759,7 +780,10 @@ mod query_status {
         let mut asker = SimpleController::new(asker_db, keys, EscrowConfig::default()).unwrap();
         let asker_icp = asker.incept(None, None, None).unwrap().encode().unwrap();
 
-        let root = Builder::new().prefix("qry-status-watcher").tempdir().unwrap();
+        let root = Builder::new()
+            .prefix("qry-status-watcher")
+            .tempdir()
+            .unwrap();
         let watcher = Watcher::setup_with_redb(WatcherConfig {
             public_address: Url::parse("http://some/dummy/url").unwrap(),
             db_path: root.path().to_owned(),
@@ -800,8 +824,13 @@ mod query_status {
         .await
         .unwrap_err();
         let response = refused.error_response();
-        let body = actix_web::body::to_bytes(response.into_body()).await.unwrap();
-        (refused.status_code(), serde_json::from_slice(&body).unwrap())
+        let body = actix_web::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        (
+            refused.status_code(),
+            serde_json::from_slice(&body).unwrap(),
+        )
     }
 
     #[actix_web::test]

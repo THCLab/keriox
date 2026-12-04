@@ -89,7 +89,9 @@ impl<'a> ProviderKeys<'a> {
         let replies = id
             .inner()
             .ok_or_else(|| {
-                Error::PersistenceError("exporting an end role needs the redb storage backend".into())
+                Error::PersistenceError(
+                    "exporting an end role needs the redb storage backend".into(),
+                )
             })?
             .known_events
             .oobi_manager
@@ -106,7 +108,9 @@ impl<'a> ProviderKeys<'a> {
         if out.is_empty() {
             return Ok(None);
         }
-        String::from_utf8(out).map(Some).map_err(other("encode end role"))
+        String::from_utf8(out)
+            .map(Some)
+            .map_err(other("encode end role"))
     }
 
     pub(super) async fn create_key(
@@ -214,7 +218,9 @@ pub(super) async fn publish_and_collect(
     for witness in &witnesses {
         operations::collect_receipts(id, signer, about, witness)
             .await
-            .map_err(|e| Error::Other(format!("collect receipts from {}: {e}", witness.to_str())))?;
+            .map_err(|e| {
+                Error::Other(format!("collect receipts from {}: {e}", witness.to_str()))
+            })?;
     }
     let sn = id.find_state(about)?.sn;
     if sn < sn_expected {

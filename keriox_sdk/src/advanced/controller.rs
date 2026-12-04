@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use keri_core::event_message::keri_version::KeriVersion;
 use keri_controller::{
     config::ControllerConfig, controller::RedbController, IdentifierPrefix, SelfSigningPrefix,
 };
+use keri_core::event_message::keri_version::KeriVersion;
 use keri_core::{event_message::signed_event_message::Message, state::IdentifierState};
 
 use crate::advanced::identifier::IdentifierInner;
@@ -68,11 +68,8 @@ impl Controller {
     ) -> Result<Self> {
         Ok(Self {
             inner: ControllerInner::Postgres(
-                keri_controller::controller::PostgresController::new_postgres(
-                    database_url,
-                    config,
-                )
-                .await?,
+                keri_controller::controller::PostgresController::new_postgres(database_url, config)
+                    .await?,
             ),
         })
     }
@@ -211,10 +208,7 @@ impl Controller {
     ///
     /// Use this to load an identifier whose database already exists at the
     /// controller's `db_path`.
-    pub fn load_identifier(
-        &self,
-        id: IdentifierPrefix,
-    ) -> Identifier {
+    pub fn load_identifier(&self, id: IdentifierPrefix) -> Identifier {
         match &self.inner {
             ControllerInner::Redb(c) => Identifier {
                 inner: IdentifierInner::Redb(keri_controller::controller::RedbIdentifier::new(

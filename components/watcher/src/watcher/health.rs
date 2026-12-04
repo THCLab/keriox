@@ -217,7 +217,10 @@ mod tests {
         for _ in 0..WitnessHealth::FAILURE_THRESHOLD {
             h.record_failure("boom".into());
         }
-        assert!(!h.is_healthy(), "should be unhealthy after threshold failures");
+        assert!(
+            !h.is_healthy(),
+            "should be unhealthy after threshold failures"
+        );
     }
 
     #[test]

@@ -7,11 +7,11 @@ use self::{broadcast::BroadcastingError, forwards::ResponseProcessingError};
 pub mod broadcast;
 pub mod cache;
 pub mod delegate;
+pub mod forwards;
 pub mod group;
 pub mod kel_managing;
-pub mod forwards;
-mod requests;
 pub mod notify_witness;
+mod requests;
 pub mod watcher_configuration;
 
 #[derive(Debug, thiserror::Error)]

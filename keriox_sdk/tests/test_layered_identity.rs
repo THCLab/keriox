@@ -297,8 +297,8 @@ async fn test_anchor_group_sequential() {
 /// mailbox.
 #[tokio::test]
 async fn test_multisig_request_from_cesr_roundtrip() {
-    use said::derivation::{HashFunction, HashFunctionCode};
     use keri_sdk::advanced::MultisigRequest;
+    use said::derivation::{HashFunction, HashFunctionCode};
 
     let root_a = tempfile::Builder::new().prefix("a").tempdir().unwrap();
     let root_b = tempfile::Builder::new().prefix("b").tempdir().unwrap();
@@ -334,8 +334,7 @@ async fn test_multisig_request_from_cesr_roundtrip() {
         .await
         .unwrap();
 
-    let payload_said =
-        HashFunction::from(HashFunctionCode::Blake3_256).derive(b"anchor-payload");
+    let payload_said = HashFunction::from(HashFunctionCode::Blake3_256).derive(b"anchor-payload");
     let signer_a = store_a.load_signer("a").unwrap();
     let mut a_mut = store_a.load("a").unwrap();
     let (ixn_cesr, exns) = operations::build_group_anchor(

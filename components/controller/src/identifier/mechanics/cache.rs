@@ -96,7 +96,12 @@ fn published_receipts_are_kept_per_identifier_and_witness() {
         .parse()
         .unwrap();
     assert_eq!(cache.load_published_receipts_sn(&id, &witness).unwrap(), 0);
-    cache.update_last_published_receipt(&id, &witness, 3).unwrap();
+    cache
+        .update_last_published_receipt(&id, &witness, 3)
+        .unwrap();
     assert_eq!(cache.load_published_receipts_sn(&id, &witness).unwrap(), 3);
-    assert_eq!(cache.load_published_receipts_sn(&other, &witness).unwrap(), 0);
+    assert_eq!(
+        cache.load_published_receipts_sn(&other, &witness).unwrap(),
+        0
+    );
 }

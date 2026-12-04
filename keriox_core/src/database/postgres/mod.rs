@@ -685,7 +685,9 @@ mod tests {
         let url = get_database_url();
         let (server, _) = url.rsplit_once('/').unwrap();
         let name = format!("keri_layout_{}", std::process::id());
-        let admin = sqlx::PgPool::connect(&format!("{server}/postgres")).await.unwrap();
+        let admin = sqlx::PgPool::connect(&format!("{server}/postgres"))
+            .await
+            .unwrap();
         sqlx::query(&format!("DROP DATABASE IF EXISTS {name}"))
             .execute(&admin)
             .await
@@ -695,7 +697,9 @@ mod tests {
             .await
             .unwrap();
 
-        let db = PostgresDatabase::new(&format!("{server}/{name}")).await.unwrap();
+        let db = PostgresDatabase::new(&format!("{server}/{name}"))
+            .await
+            .unwrap();
         sqlx::migrate!("src/database/postgres/migrations")
             .run(&db.pool)
             .await
@@ -717,7 +721,11 @@ mod tests {
             .unwrap();
         for event in [&icp, &rot] {
             sqlx::query("INSERT INTO events (digest, event_data) VALUES ($1, $2)")
-                .bind(rkyv_adapter::serialize_said(&event.digest().unwrap()).unwrap().as_slice())
+                .bind(
+                    rkyv_adapter::serialize_said(&event.digest().unwrap())
+                        .unwrap()
+                        .as_slice(),
+                )
                 .bind(old_layout(event).as_slice())
                 .execute(&db.pool)
                 .await

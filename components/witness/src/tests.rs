@@ -17,8 +17,8 @@ use keri_core::{
     event_message::signed_event_message::{
         Message, Notice, Op, SignedEventMessage, SignedNontransferableReceipt,
     },
-    keys::PublicKey,
     exchange::ForwardTopic,
+    keys::PublicKey,
     prefix::{BasicPrefix, IdentifierPrefix, SelfSigningPrefix},
     processor::{
         basic_processor::BasicProcessor, escrow::EscrowConfig, event_storage::EventStorage,
@@ -1397,8 +1397,7 @@ fn test_witness_disaster_recovery() -> Result<(), Error> {
     assert_eq!(recovered_state.sn, 1);
 
     // ---- Phase 4: assert receipts are reissued and verify cryptographically ----
-    let post_recovery_receipts =
-        receipts_of(&witness_recovered.event_storage, controller.prefix());
+    let post_recovery_receipts = receipts_of(&witness_recovered.event_storage, controller.prefix());
     assert!(
         post_recovery_receipts.iter().any(|r| r.body.sn == 0),
         "missing reissued receipt for icp"
@@ -1422,7 +1421,10 @@ fn test_witness_disaster_recovery() -> Result<(), Error> {
             match sig {
                 Nontransferable::Couplet(couplets) => {
                     for (bp, ssp) in couplets {
-                        assert_eq!(bp, &original_prefix, "receipt signer must equal recovered witness prefix");
+                        assert_eq!(
+                            bp, &original_prefix,
+                            "receipt signer must equal recovered witness prefix"
+                        );
                         assert!(
                             bp.verify(&signed_bytes, ssp).unwrap(),
                             "reissued receipt signature must verify against the receipted event"
@@ -1433,7 +1435,10 @@ fn test_witness_disaster_recovery() -> Result<(), Error> {
                 Nontransferable::Indexed(_) => panic!("expected couplet, got indexed signature"),
             }
         }
-        assert!(verified_against_original, "receipt had no couplet signatures");
+        assert!(
+            verified_against_original,
+            "receipt had no couplet signatures"
+        );
     }
 
     Ok(())
@@ -1454,8 +1459,7 @@ fn test_witness_disaster_recovery() -> Result<(), Error> {
 /// device keeps signing as its pre-delegation identifier, and every
 /// party that checks its key state refuses it.
 #[test]
-fn test_delegated_inception_is_receipted_when_the_anchor_arrives_first(
-) -> Result<(), ActorError> {
+fn test_delegated_inception_is_receipted_when_the_anchor_arrives_first() -> Result<(), ActorError> {
     let _ = tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .with_test_writer()
@@ -1846,8 +1850,7 @@ mod designation {
             .with_receipted_event(event.clone())
             .build()
             .unwrap();
-        let sig =
-            SelfSigningPrefix::Ed25519Sha512(witness.sign(event.encode().unwrap()).unwrap());
+        let sig = SelfSigningPrefix::Ed25519Sha512(witness.sign(event.encode().unwrap()).unwrap());
         Notice::NontransferableRct(SignedNontransferableReceipt::new(
             &rct,
             vec![Nontransferable::Couplet(vec![(witness_key(witness), sig)])],
@@ -1858,11 +1861,7 @@ mod designation {
         witness.event_storage.get_state(id).map(|state| state.sn)
     }
 
-    fn receipted_by(
-        witness: &Witness<RedbOobiStorage>,
-        id: &IdentifierPrefix,
-        at: u64,
-    ) -> bool {
+    fn receipted_by(witness: &Witness<RedbOobiStorage>, id: &IdentifierPrefix, at: u64) -> bool {
         witness
             .event_storage
             .get_nt_receipts(id, at)

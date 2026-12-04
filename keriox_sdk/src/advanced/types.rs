@@ -213,17 +213,17 @@ impl DelegationRequest {
 
     /// Consume and return the underlying `ActionRequired` for low-level storage.
     pub fn into_action_required(self) -> keri_controller::ActionRequired {
-        keri_controller::ActionRequired::DelegationRequest(
-            self.delegating_event,
-            self.exchange,
-        )
+        keri_controller::ActionRequired::DelegationRequest(self.delegating_event, self.exchange)
     }
 
     /// Build a request from raw CESR strings delivered out-of-band
     /// (e.g. over a direct peer channel that bypasses the witness
     /// mailbox). The delegating event must be a key event; the
     /// exchange must be an exchange message.
-    pub fn from_cesr(event_cesr: &str, exchange_cesr: &str) -> crate::advanced::error::Result<Self> {
+    pub fn from_cesr(
+        event_cesr: &str,
+        exchange_cesr: &str,
+    ) -> crate::advanced::error::Result<Self> {
         use keri_core::event_message::cesr_adapter::{parse_event_type, EventType};
         let ev = parse_event_type(event_cesr.as_bytes())
             .map_err(|e| crate::advanced::error::Error::EncodingError(e.to_string()))?;
@@ -255,16 +255,12 @@ impl DelegationRequest {
 impl TryFrom<keri_controller::ActionRequired> for DelegationRequest {
     type Error = keri_controller::ActionRequired;
 
-    fn try_from(
-        action: keri_controller::ActionRequired,
-    ) -> std::result::Result<Self, Self::Error> {
+    fn try_from(action: keri_controller::ActionRequired) -> std::result::Result<Self, Self::Error> {
         match action {
-            keri_controller::ActionRequired::DelegationRequest(ev, exn) => {
-                Ok(DelegationRequest {
-                    delegating_event: ev,
-                    exchange: exn,
-                })
-            }
+            keri_controller::ActionRequired::DelegationRequest(ev, exn) => Ok(DelegationRequest {
+                delegating_event: ev,
+                exchange: exn,
+            }),
             other => Err(other),
         }
     }
@@ -336,7 +332,10 @@ impl MultisigRequest {
     /// (e.g. over a direct peer channel that bypasses the witness
     /// mailbox). The event must be a key event (icp/rot/ixn/dip/drt);
     /// the exchange must be an exchange message.
-    pub fn from_cesr(event_cesr: &str, exchange_cesr: &str) -> crate::advanced::error::Result<Self> {
+    pub fn from_cesr(
+        event_cesr: &str,
+        exchange_cesr: &str,
+    ) -> crate::advanced::error::Result<Self> {
         use keri_core::event_message::cesr_adapter::{parse_event_type, EventType};
         let ev = parse_event_type(event_cesr.as_bytes())
             .map_err(|e| crate::advanced::error::Error::EncodingError(e.to_string()))?;
@@ -363,10 +362,7 @@ impl MultisigRequest {
 
     /// Consume and return the underlying `ActionRequired` for low-level storage.
     pub fn into_action_required(self) -> keri_controller::ActionRequired {
-        keri_controller::ActionRequired::MultisigRequest(
-            self.event,
-            self.exchange,
-        )
+        keri_controller::ActionRequired::MultisigRequest(self.event, self.exchange)
     }
 
     /// The SAID of the pending group event.
@@ -422,11 +418,16 @@ impl MultisigRequest {
     ///
     /// # Errors
     /// - [`crate::advanced::Error::EncodingError`] if either JSON is invalid.
-    pub fn from_json(event_json: &str, exchange_json: &str) -> crate::advanced::error::Result<Self> {
-        let event = serde_json::from_str(event_json)
-            .map_err(|e| crate::advanced::error::Error::EncodingError(format!("event JSON: {e}")))?;
-        let exchange = serde_json::from_str(exchange_json)
-            .map_err(|e| crate::advanced::error::Error::EncodingError(format!("exchange JSON: {e}")))?;
+    pub fn from_json(
+        event_json: &str,
+        exchange_json: &str,
+    ) -> crate::advanced::error::Result<Self> {
+        let event = serde_json::from_str(event_json).map_err(|e| {
+            crate::advanced::error::Error::EncodingError(format!("event JSON: {e}"))
+        })?;
+        let exchange = serde_json::from_str(exchange_json).map_err(|e| {
+            crate::advanced::error::Error::EncodingError(format!("exchange JSON: {e}"))
+        })?;
         Ok(MultisigRequest { event, exchange })
     }
 }
@@ -434,16 +435,12 @@ impl MultisigRequest {
 impl TryFrom<keri_controller::ActionRequired> for MultisigRequest {
     type Error = keri_controller::ActionRequired;
 
-    fn try_from(
-        action: keri_controller::ActionRequired,
-    ) -> std::result::Result<Self, Self::Error> {
+    fn try_from(action: keri_controller::ActionRequired) -> std::result::Result<Self, Self::Error> {
         match action {
-            keri_controller::ActionRequired::MultisigRequest(ev, exn) => {
-                Ok(MultisigRequest {
-                    event: ev,
-                    exchange: exn,
-                })
-            }
+            keri_controller::ActionRequired::MultisigRequest(ev, exn) => Ok(MultisigRequest {
+                event: ev,
+                exchange: exn,
+            }),
             other => Err(other),
         }
     }
@@ -504,9 +501,7 @@ impl PendingRequest {
 impl TryFrom<keri_controller::ActionRequired> for PendingRequest {
     type Error = keri_controller::ActionRequired;
 
-    fn try_from(
-        action: keri_controller::ActionRequired,
-    ) -> std::result::Result<Self, Self::Error> {
+    fn try_from(action: keri_controller::ActionRequired) -> std::result::Result<Self, Self::Error> {
         match action {
             keri_controller::ActionRequired::DelegationRequest(ev, exn) => {
                 Ok(PendingRequest::Delegation(DelegationRequest {

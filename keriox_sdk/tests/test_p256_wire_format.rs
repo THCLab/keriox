@@ -22,18 +22,28 @@ fn p256_full_wire_roundtrip_transferable() {
     assert!(transferable_pk.is_transferable());
 
     let pk_cesr = transferable_pk.to_str();
-    assert!(pk_cesr.starts_with("1AAJ"), "transferable P-256 must use 1AAJ code, got {pk_cesr}");
+    assert!(
+        pk_cesr.starts_with("1AAJ"),
+        "transferable P-256 must use 1AAJ code, got {pk_cesr}"
+    );
     let parsed_pk: BasicPrefix = pk_cesr.parse().unwrap();
     assert_eq!(parsed_pk, transferable_pk);
 
     let (_pub_key, priv_key) = seed.derive_key_pair().unwrap();
     let msg = b"keri inception payload for a mobile-native AID";
     let raw_sig = priv_key.sign_p256(msg).unwrap();
-    assert_eq!(raw_sig.len(), 64, "P-256 signatures must be raw 64-byte r||s");
+    assert_eq!(
+        raw_sig.len(),
+        64,
+        "P-256 signatures must be raw 64-byte r||s"
+    );
 
     let sig_prefix = SelfSigningPrefix::ECDSA256r1Sha256(raw_sig);
     let sig_cesr = sig_prefix.to_str();
-    assert!(sig_cesr.starts_with("0I"), "P-256 sig must use 0I code, got {sig_cesr}");
+    assert!(
+        sig_cesr.starts_with("0I"),
+        "P-256 sig must use 0I code, got {sig_cesr}"
+    );
 
     let parsed_sig: SelfSigningPrefix = sig_cesr.parse().unwrap();
     assert_eq!(parsed_sig, sig_prefix);

@@ -51,7 +51,11 @@ async fn p256_full_inception_through_sdk() {
     // algorithm-aware dispatch is wired up in keri_core::Signer.
     let msg = b"inception payload";
     let raw_sig = signer.sign(msg).expect("Signer must sign with P-256");
-    assert_eq!(raw_sig.len(), 64, "P-256 signature must be raw 64-byte r||s");
+    assert_eq!(
+        raw_sig.len(),
+        64,
+        "P-256 signature must be raw 64-byte r||s"
+    );
     assert_eq!(
         signer.signing_code(),
         cesrox::primitives::codes::self_signing::SelfSigning::ECDSA256r1Sha256
@@ -59,8 +63,7 @@ async fn p256_full_inception_through_sdk() {
 
     // Verify via the BasicPrefix the store derived for the controlling key.
     let controlling_pk = signer.basic_prefix(true);
-    let sig_prefix =
-        keri_controller::SelfSigningPrefix::ECDSA256r1Sha256(raw_sig);
+    let sig_prefix = keri_controller::SelfSigningPrefix::ECDSA256r1Sha256(raw_sig);
     assert!(
         controlling_pk.verify(msg, &sig_prefix).unwrap(),
         "Signer.sign must produce a signature that verifies under Signer.basic_prefix"

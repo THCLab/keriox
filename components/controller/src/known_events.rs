@@ -1,5 +1,5 @@
-use std::path::PathBuf;
 use keri_core::event_message::keri_version::KeriVersion;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use keri_core::actor::parse_event_stream;
@@ -340,12 +340,8 @@ where
             .storage
             .get_state(id)
             .ok_or(MechanicsError::UnknownIdentifierError(id.clone()))?;
-        event_generator::anchor_with_seal(
-            state,
-            payload,
-            self.version,
-        )
-        .map_err(MechanicsError::generation)
+        event_generator::anchor_with_seal(state, payload, self.version)
+            .map_err(MechanicsError::generation)
     }
 
     pub fn get_current_witness_list(

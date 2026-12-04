@@ -55,7 +55,9 @@ impl ProviderKeys<'_> {
     ) -> Result<BasicPrefix> {
         let (member_pk, member_signer) = self.member_key(member_alias).await?;
         if same_key(&member_pk, joiner) {
-            return Err(Error::MultisigError("the joiner's key is this member's own key".into()));
+            return Err(Error::MultisigError(
+                "the joiner's key is this member's own key".into(),
+            ));
         }
         let members = vec![member_pk.clone(), joiner.clone()];
         let member_labels = self.require_key_labels(member_alias)?;
@@ -67,8 +69,10 @@ impl ProviderKeys<'_> {
         let current = state.current.public_keys.clone();
 
         // Already done: repair the key labels only.
-        if key_position(&current, &member_pk).is_some() && key_position(&current, joiner).is_some() {
-            self.adopt_member_key(alias, &own_labels, &member_labels).await?;
+        if key_position(&current, &member_pk).is_some() && key_position(&current, joiner).is_some()
+        {
+            self.adopt_member_key(alias, &own_labels, &member_labels)
+                .await?;
             return Ok(member_pk);
         }
         let next = state.current.next_keys_data.next_keys_hashes();
@@ -144,7 +148,8 @@ impl ProviderKeys<'_> {
         publish_and_collect(&mut id, &member_signer, &me, sn_expected).await?;
         drop(id);
 
-        self.adopt_member_key(alias, &own_labels, &member_labels).await?;
+        self.adopt_member_key(alias, &own_labels, &member_labels)
+            .await?;
         Ok(member_pk)
     }
 
@@ -237,7 +242,8 @@ impl ProviderKeys<'_> {
                 ))
             })?);
         }
-        let mut commits: Vec<SelfAddressingIdentifier> = revealed.iter().map(commitment_of).collect();
+        let mut commits: Vec<SelfAddressingIdentifier> =
+            revealed.iter().map(commitment_of).collect();
         commits.extend(carried_forward(&next, &revealed));
         let my_index = key_position(&revealed, &my_key).unwrap_or(my_index) as u16;
         let prev_next = committed_position(&next, &my_key).unwrap_or(my_index as usize) as u16;
@@ -274,7 +280,9 @@ impl ProviderKeys<'_> {
         next: Vec<BasicPrefix>,
     ) -> Result<u64> {
         if revealed.is_empty() {
-            return Err(Error::MultisigError("a rotation must reveal at least one key".into()));
+            return Err(Error::MultisigError(
+                "a rotation must reveal at least one key".into(),
+            ));
         }
         let mut id = self.store.load(alias)?;
         let signer = self.signer(alias).await?;
@@ -349,15 +357,25 @@ impl ProviderKeys<'_> {
         let own = id.find_state(id.id())?.current.public_keys;
         let signer = self.signer(member_alias).await?;
         let signer_pk = signer.basic_prefix(true);
-        let pk = own.into_iter().find(|k| same_key(k, &signer_pk)).ok_or_else(|| {
-            Error::MultisigError(format!("{member_alias} signs with a key its own KEL does not list"))
-        })?;
+        let pk = own
+            .into_iter()
+            .find(|k| same_key(k, &signer_pk))
+            .ok_or_else(|| {
+                Error::MultisigError(format!(
+                    "{member_alias} signs with a key its own KEL does not list"
+                ))
+            })?;
         Ok((pk, signer))
     }
 
     /// After the migration `alias` signs with the member key; its own keys
     /// are no longer current or committed, so they are deleted.
-    async fn adopt_member_key(&self, alias: &str, own: &KeyLabels, member: &KeyLabels) -> Result<()> {
+    async fn adopt_member_key(
+        &self,
+        alias: &str,
+        own: &KeyLabels,
+        member: &KeyLabels,
+    ) -> Result<()> {
         if own.current_label == member.current_label {
             return Ok(());
         }
@@ -402,8 +420,11 @@ pub fn commitment_of(key: &BasicPrefix) -> SelfAddressingIdentifier {
 /// encoding and its transferability twin.
 pub fn committed_position(next: &[SelfAddressingIdentifier], key: &BasicPrefix) -> Option<usize> {
     let twins = encodings_of(key);
-    next.iter()
-        .position(|d| twins.iter().any(|t| d.verify_binding(t.to_str().as_bytes())))
+    next.iter().position(|d| {
+        twins
+            .iter()
+            .any(|t| d.verify_binding(t.to_str().as_bytes()))
+    })
 }
 
 /// `key` in every basic-prefix encoding of its algorithm: transferable and
@@ -411,7 +432,10 @@ pub fn committed_position(next: &[SelfAddressingIdentifier], key: &BasicPrefix) 
 fn encodings_of(key: &BasicPrefix) -> Vec<BasicPrefix> {
     match key {
         BasicPrefix::Ed25519(pk) | BasicPrefix::Ed25519NT(pk) => {
-            vec![BasicPrefix::Ed25519(pk.clone()), BasicPrefix::Ed25519NT(pk.clone())]
+            vec![
+                BasicPrefix::Ed25519(pk.clone()),
+                BasicPrefix::Ed25519NT(pk.clone()),
+            ]
         }
         BasicPrefix::ECDSAsecp256k1(pk) | BasicPrefix::ECDSAsecp256k1NT(pk) => vec![
             BasicPrefix::ECDSAsecp256k1(pk.clone()),
@@ -439,14 +463,19 @@ fn carried_forward(
     revealed: &[BasicPrefix],
 ) -> Vec<SelfAddressingIdentifier> {
     next.iter()
-        .filter(|d| !revealed.iter().any(|k| d.verify_binding(k.to_str().as_bytes())))
+        .filter(|d| {
+            !revealed
+                .iter()
+                .any(|k| d.verify_binding(k.to_str().as_bytes()))
+        })
         .cloned()
         .collect()
 }
 
 fn require_threshold_one(state: &IdentifierState) -> Result<()> {
     let simple_one = |t: &SignatureThreshold| matches!(t, SignatureThreshold::Simple(1));
-    if !simple_one(&state.current.threshold) || !simple_one(&state.current.next_keys_data.threshold) {
+    if !simple_one(&state.current.threshold) || !simple_one(&state.current.next_keys_data.threshold)
+    {
         return Err(Error::MultisigError(
             "this identifier is not a 1-of-N group (kt and nt must both be 1); \
              a member cannot be added by one member"
@@ -488,7 +517,11 @@ async fn sign_group_rotation(
         // explicitly — the controller would assume key 0.
         id.finalize_rotate_multi(
             &bytes,
-            vec![IndexedSignature::new_both_diffrent(sig, index, prev_next_index)],
+            vec![IndexedSignature::new_both_diffrent(
+                sig,
+                index,
+                prev_next_index,
+            )],
         )
         .await
     } else {
@@ -500,7 +533,9 @@ async fn sign_group_rotation(
                  a member alias can only sign it at one position"
             )));
         }
-        id.finalize_group_event(&bytes, sig, vec![]).await.map(|_| ())
+        id.finalize_group_event(&bytes, sig, vec![])
+            .await
+            .map(|_| ())
     }
 }
 

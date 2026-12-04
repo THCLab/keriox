@@ -4,9 +4,9 @@ use std::{
     sync::Arc,
 };
 
-use keri_core::transport::client_version::Version;
 use actix_web::{dev::Server, web::Data, App, HttpResponse, HttpServer};
 use anyhow::Result;
+use keri_core::transport::client_version::Version;
 use keri_core::{
     self, oobi_manager::storage::OobiStorageBackend, oobi_manager::RedbOobiStorage,
     prefix::BasicPrefix,
@@ -112,8 +112,7 @@ impl<S: OobiStorageBackend + 'static> WitnessListener<S> {
                 .route(
                     "/query",
                     actix_web::web::post().to(
-                        move |body: String,
-                              data: Data<Arc<Witness<RedbOobiStorage>>>| {
+                        move |body: String, data: Data<Arc<Witness<RedbOobiStorage>>>| {
                             let delay = delay;
                             async move {
                                 if !delay.is_zero() {
@@ -232,8 +231,7 @@ mod test {
     use actix_web::body::MessageBody;
     use keri_core::{
         actor::{
-            error::ActorError,
-            parse_event_stream, parse_op_stream,
+            error::ActorError, parse_event_stream, parse_op_stream,
             possible_response::PossibleResponse,
         },
         event_message::signed_event_message::{Message, Op},

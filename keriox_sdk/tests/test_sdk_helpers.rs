@@ -178,14 +178,14 @@ async fn test_multisig_request_json_roundtrip() {
     let event_json = request.event_json().unwrap();
     let exchange_json = request.exchange_json().unwrap();
     let restored = MultisigRequest::from_json(&event_json, &exchange_json).unwrap();
-    assert_eq!(
-        restored.event_digest().unwrap(),
-        event.digest().unwrap()
-    );
+    assert_eq!(restored.event_digest().unwrap(), event.digest().unwrap());
     assert!(restored.is_inception());
     assert_eq!(restored.group_prefix(), *id.id());
     assert_eq!(restored.event_json().unwrap(), event_json);
-    assert!(request.event_json_pretty().unwrap().contains("\"t\": \"icp\""));
+    assert!(request
+        .event_json_pretty()
+        .unwrap()
+        .contains("\"t\": \"icp\""));
 }
 
 #[tokio::test(flavor = "multi_thread")]

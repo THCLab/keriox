@@ -15,8 +15,8 @@
 //! (in-memory state only) and runs off the request path so a slow scrape
 //! never costs end-user latency.
 
-use std::sync::OnceLock;
 use std::sync::Arc;
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use metrics_exporter_prometheus::{Matcher, PrometheusBuilder, PrometheusHandle};
@@ -183,9 +183,7 @@ pub mod sampler {
 
     const SAMPLE_INTERVAL: Duration = Duration::from_secs(10);
 
-    pub fn spawn<S: OobiStorageBackend + Send + Sync + 'static>(
-        watcher: super::Arc<Watcher<S>>,
-    ) {
+    pub fn spawn<S: OobiStorageBackend + Send + Sync + 'static>(watcher: super::Arc<Watcher<S>>) {
         actix_web::rt::spawn(async move {
             // Hand-rolled tick loop — `actix_web::rt::time::interval` exists
             // but `MissedTickBehavior` is not re-exported, and we just need
@@ -237,9 +235,7 @@ pub mod sampler {
                 tripped += 1;
             }
         }
-        metrics::gauge!(names::MONITORED_WITNESSES, "state" => "healthy")
-            .set(healthy as f64);
-        metrics::gauge!(names::MONITORED_WITNESSES, "state" => "tripped")
-            .set(tripped as f64);
+        metrics::gauge!(names::MONITORED_WITNESSES, "state" => "healthy").set(healthy as f64);
+        metrics::gauge!(names::MONITORED_WITNESSES, "state" => "tripped").set(tripped as f64);
     }
 }

@@ -117,12 +117,8 @@ impl ActorError {
                 | SignedQueryError::QueryError(QueryError::KeriError(err)) => {
                     keri_error_status(err)
                 }
-                SignedQueryError::QueryError(QueryError::UnknownId { .. }) => {
-                    StatusCode::NOT_FOUND
-                }
-                SignedQueryError::QueryError(QueryError::Unsupported(_)) => {
-                    StatusCode::BAD_REQUEST
-                }
+                SignedQueryError::QueryError(QueryError::UnknownId { .. }) => StatusCode::NOT_FOUND,
+                SignedQueryError::QueryError(QueryError::Unsupported(_)) => StatusCode::BAD_REQUEST,
                 SignedQueryError::UnknownSigner { .. } => StatusCode::UNAUTHORIZED,
                 SignedQueryError::InvalidSignature => StatusCode::FORBIDDEN,
             },
@@ -177,7 +173,10 @@ mod tests {
             Error::AbandonedIdentifier(IdentifierPrefix::default()),
             Error::NonTransferableIdentifier(IdentifierPrefix::default()),
         ] {
-            assert_eq!(ActorError::KeriError(err).http_status_code(), StatusCode::GONE);
+            assert_eq!(
+                ActorError::KeriError(err).http_status_code(),
+                StatusCode::GONE
+            );
         }
     }
 

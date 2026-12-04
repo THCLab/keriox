@@ -6,8 +6,8 @@
 
 use cesrox::group::Group;
 use cesrox::payload::Payload;
-use cesrox::value::Value;
 use cesrox::primitives::CesrPrimitive;
+use cesrox::value::Value;
 use said::derivation::HashFunctionCode;
 use said::SelfAddressingIdentifier;
 

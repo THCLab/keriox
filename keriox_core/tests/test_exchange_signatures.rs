@@ -108,10 +108,7 @@ fn an_empty_sender_signature_group_does_not_verify() {
                 vec![],
             )]
         });
-        assert!(
-            verify_forward(&empty, &fx.storage).is_err(),
-            "kt={kt}"
-        );
+        assert!(verify_forward(&empty, &fx.storage).is_err(), "kt={kt}");
     }
 }
 

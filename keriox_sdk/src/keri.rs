@@ -325,10 +325,7 @@ impl Keri {
 
         // An OOBI URL: …/oobi/<their id>[/witness/<witness id>]
         if let Ok(url) = url::Url::parse(trimmed) {
-            let segments: Vec<&str> = url
-                .path_segments()
-                .map(|s| s.collect())
-                .unwrap_or_default();
+            let segments: Vec<&str> = url.path_segments().map(|s| s.collect()).unwrap_or_default();
             if let Some(pos) = segments.iter().position(|s| *s == "oobi") {
                 if let Some(cid) = segments.get(pos + 1) {
                     let id: IdentityId = cid.parse()?;
@@ -544,9 +541,8 @@ impl Keri {
             .map_err(crate::advanced::Error::from)?;
         let mut candidates = self.identities()?;
         candidates.extend(self.contact_aliases());
-        let mut status = CredentialStatus::Indeterminate(
-            "the issuer's key history is not known here".into(),
-        );
+        let mut status =
+            CredentialStatus::Indeterminate("the issuer's key history is not known here".into());
         for alias in &candidates {
             let Ok(identifier) = self.inner.store.load(alias) else {
                 continue;
@@ -663,7 +659,10 @@ mod tests {
     use super::*;
 
     fn temp_keri() -> (tempfile::TempDir, Keri) {
-        let dir = tempfile::Builder::new().prefix("keri-facade").tempdir().unwrap();
+        let dir = tempfile::Builder::new()
+            .prefix("keri-facade")
+            .tempdir()
+            .unwrap();
         let keri = Keri::open(dir.path()).unwrap();
         (dir, keri)
     }
@@ -683,7 +682,10 @@ mod tests {
 
     #[tokio::test]
     async fn identity_loads_across_reopen() {
-        let dir = tempfile::Builder::new().prefix("keri-reopen").tempdir().unwrap();
+        let dir = tempfile::Builder::new()
+            .prefix("keri-reopen")
+            .tempdir()
+            .unwrap();
         let id = {
             let keri = Keri::open(dir.path()).unwrap();
             let alice = keri.new_identity("alice").build().await.unwrap();

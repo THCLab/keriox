@@ -117,11 +117,16 @@ impl EventDatabase for MemoryDatabase {
                     .drain(..)
                     .partition(|e| e.signed_event_message.event_message.data.get_sn() < sn);
                 *kel = kept;
-                self.disputed.write().unwrap().entry(id.clone()).or_default().extend(
-                    superseded
-                        .iter()
-                        .filter_map(|e| e.signed_event_message.event_message.digest().ok()),
-                );
+                self.disputed
+                    .write()
+                    .unwrap()
+                    .entry(id.clone())
+                    .or_default()
+                    .extend(
+                        superseded
+                            .iter()
+                            .filter_map(|e| e.signed_event_message.event_message.digest().ok()),
+                    );
                 let mut state = IdentifierState::default();
                 for kept in kel.iter() {
                     state = state.apply(&kept.signed_event_message.event_message)?;

@@ -92,8 +92,14 @@ async fn new_stores_share_one_event_database() {
     let dir = tempfile::tempdir().unwrap();
     let store = KeriStore::open(dir.path().to_path_buf()).unwrap();
 
-    store.create("alice", IdentifierConfig::default()).await.unwrap();
-    store.create("bob", IdentifierConfig::default()).await.unwrap();
+    store
+        .create("alice", IdentifierConfig::default())
+        .await
+        .unwrap();
+    store
+        .create("bob", IdentifierConfig::default())
+        .await
+        .unwrap();
 
     // One database for the whole store; no per-alias databases.
     assert!(dir.path().join("db").is_dir());
@@ -116,7 +122,10 @@ async fn legacy_per_alias_stores_keep_their_layout() {
     std::fs::create_dir_all(dir.path().join("old-alias").join("db")).unwrap();
 
     let store = KeriStore::open(dir.path().to_path_buf()).unwrap();
-    store.create("bob", IdentifierConfig::default()).await.unwrap();
+    store
+        .create("bob", IdentifierConfig::default())
+        .await
+        .unwrap();
 
     // New aliases follow the store's existing per-alias layout — no shared
     // database appears next to legacy data.
@@ -126,7 +135,10 @@ async fn legacy_per_alias_stores_keep_their_layout() {
     // The decision is persisted: still per-alias after reopen.
     drop(store);
     let store = KeriStore::open(dir.path().to_path_buf()).unwrap();
-    store.create("carol", IdentifierConfig::default()).await.unwrap();
+    store
+        .create("carol", IdentifierConfig::default())
+        .await
+        .unwrap();
     assert!(dir.path().join("carol").join("db").is_dir());
     assert!(!dir.path().join("db").exists());
 }

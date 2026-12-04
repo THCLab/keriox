@@ -110,7 +110,12 @@ impl GroupBuilder {
             &self.member_alias,
         )?;
 
-        let invitations = outgoing(forwards, Some(&group_id), &all_members, member_identifier.id());
+        let invitations = outgoing(
+            forwards,
+            Some(&group_id),
+            &all_members,
+            member_identifier.id(),
+        );
         Ok(GroupInvite {
             keri: self.keri,
             group_alias: self.group_alias,
@@ -151,8 +156,9 @@ impl GroupInvite {
         loop {
             let mut member = self.keri.store.load(&self.member_alias)?;
             // Collect the group's receipts from its witnesses.
-            let _ = crate::advanced::operations::sync_multisig(&mut member, &signer, &self.group_id)
-                .await;
+            let _ =
+                crate::advanced::operations::sync_multisig(&mut member, &signer, &self.group_id)
+                    .await;
             if member.find_state(&self.group_id).is_ok() {
                 return Ok(Group {
                     keri: self.keri,
@@ -302,7 +308,12 @@ impl Group {
         member_id: &IdentifierPrefix,
     ) -> Result<Vec<Outgoing>> {
         let members = self.keri.store.load_multisig_members(&self.group_alias)?;
-        Ok(outgoing(forwards, Some(&self.group_id), &members, member_id))
+        Ok(outgoing(
+            forwards,
+            Some(&self.group_id),
+            &members,
+            member_id,
+        ))
     }
 
     /// Rotate the group's keys (initiator side).
@@ -433,10 +444,7 @@ impl Group {
                 let Ok(ephemeral) = crate::advanced::EphemeralIdentifier::new() else {
                     continue;
                 };
-                if let Ok(Some(kel)) = ephemeral
-                    .pull_kel(&self.group_id, 0, 100, &location)
-                    .await
-                {
+                if let Ok(Some(kel)) = ephemeral.pull_kel(&self.group_id, 0, 100, &location).await {
                     let controller = self.keri.store.controller_for(&self.member_alias)?;
                     let _ = controller.process_kel_stream(kel.concat().as_bytes());
                 }
@@ -551,6 +559,9 @@ impl GroupRequest {
             crate::advanced::operations::accept_multisig(&mut member, &signer, self.inner.clone())
                 .await?;
         crate::advanced::operations::sync_multisig(&mut member, &signer, &group_id).await?;
-        Ok((members.clone(), outgoing(forwards, Some(&group_id), &members, &own)))
+        Ok((
+            members.clone(),
+            outgoing(forwards, Some(&group_id), &members, &own),
+        ))
     }
 }

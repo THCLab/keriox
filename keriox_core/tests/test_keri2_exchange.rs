@@ -9,6 +9,7 @@ use std::sync::Arc;
 use keri_core::{
     actor::{event_generator, parse_op_stream, process_notice, verify_forward},
     database::redb::RedbDatabase,
+    error::Error,
     event::{sections::seal::EventSeal, KeyEvent},
     event_message::{
         event_msg_builder::EventMsgBuilder,
@@ -18,7 +19,6 @@ use keri_core::{
         signed_event_message::{Message, Notice, Op},
         EventTypeTag,
     },
-    error::Error,
     exchange::{ExchangeMessage, ForwardTopic, SignedExchange},
     prefix::{BasicPrefix, IdentifierPrefix, IndexedSignature, SelfSigningPrefix},
     processor::{basic_processor::BasicProcessor, event_storage::EventStorage},
@@ -86,7 +86,11 @@ fn signed(
         sig(&exn.encode().unwrap()),
     )];
     let forwarded = forwarded.sign(sig(&forwarded.encode().unwrap()), None, None);
-    SignedExchange::forward(exn, exn_signature, Message::Notice(Notice::Event(forwarded)))
+    SignedExchange::forward(
+        exn,
+        exn_signature,
+        Message::Notice(Notice::Event(forwarded)),
+    )
 }
 
 /// `exn`, signed as by [`signed`], read back from the wire.
@@ -153,7 +157,11 @@ fn a_forward_carries_the_forwarded_message_nested() {
         .to_cesr()
         .unwrap();
     let after_body = &cesr[exn.encode().unwrap().len()..];
-    assert!(after_body.starts_with(b"-C"), "{}", String::from_utf8_lossy(after_body));
+    assert!(
+        after_body.starts_with(b"-C"),
+        "{}",
+        String::from_utf8_lossy(after_body)
+    );
     let ops = parse_op_stream(&cesr).unwrap();
     assert_eq!(ops.len(), 1);
     let Op::Exchange(read) = &ops[0] else {
@@ -298,7 +306,8 @@ fn a_forward_written_by_keripy_is_read_and_taken() {
     // Written again, keriox's encoding of it is keripy's.
     assert_eq!(
         String::from_utf8(Message::Op(Op::Exchange(exn.clone())).to_cesr().unwrap()).unwrap(),
-        KERIPY_FORWARD[KERIPY_FORWARD.find(r#"{"v":"KERICAACAAJSONAAGJ.","t":"exn""#).unwrap()..]
+        KERIPY_FORWARD[KERIPY_FORWARD
+            .find(r#"{"v":"KERICAACAAJSONAAGJ.","t":"exn""#)
+            .unwrap()..]
     );
 }
-

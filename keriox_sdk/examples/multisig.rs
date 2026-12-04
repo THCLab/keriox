@@ -20,15 +20,28 @@ async fn main() -> keri_sdk::Result<()> {
     let (a_dir, b_dir) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let alice_keri = Keri::open(a_dir.path())?;
     let bob_keri = Keri::open(b_dir.path())?;
-    let alice = alice_keri.new_identity("alice").witness(&witness_url).build().await?;
-    let bob = bob_keri.new_identity("bob").witness(&witness_url).build().await?;
+    let alice = alice_keri
+        .new_identity("alice")
+        .witness(&witness_url)
+        .build()
+        .await?;
+    let bob = bob_keri
+        .new_identity("bob")
+        .witness(&witness_url)
+        .build()
+        .await?;
 
     // They introduce themselves to each other once.
     alice_keri.import_contact(&bob.oobi_url()?).await?;
     bob_keri.import_contact(&alice.oobi_url()?).await?;
 
     // Alice starts the group and invites Bob.
-    let invite = alice.new_group("team").member(bob.id()).threshold(1).initiate().await?;
+    let invite = alice
+        .new_group("team")
+        .member(bob.id())
+        .threshold(1)
+        .initiate()
+        .await?;
     println!("group initiated: {}", invite.group_id());
 
     // Bob receives the invitation and accepts; his acceptance goes back.
@@ -55,9 +68,15 @@ async fn main() -> keri_sdk::Result<()> {
     // The group can also issue credentials from its own registry.
     let schema = "EOlgQaGgXI6Zqikg4I0KWaQeL9sRUGu7PUj78GekKnSf";
     let (cred, _co_signing) = team
-        .issue(schema, keri_sdk::acdc::Block::new().with("statement", "team-approved"))
+        .issue(
+            schema,
+            keri_sdk::acdc::Block::new().with("statement", "team-approved"),
+        )
         .await?;
-    println!("group credential {} valid: {}", cred.id,
-        alice_keri.verify_credential(&cred.presentation)?.is_valid());
+    println!(
+        "group credential {} valid: {}",
+        cred.id,
+        alice_keri.verify_credential(&cred.presentation)?.is_valid()
+    );
     Ok(())
 }

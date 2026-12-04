@@ -5,8 +5,8 @@ pub use crate::{
     watcher_listener::WatcherListener,
 };
 
-mod http_routing;
 mod client_gate;
+mod http_routing;
 pub mod metrics;
 #[cfg(test)]
 mod test;

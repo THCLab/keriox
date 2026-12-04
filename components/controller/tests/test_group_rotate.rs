@@ -18,7 +18,10 @@ type TestController = Controller<
 /// Single-signer round-trip: 1-of-2 group, A rotates the group to drop B.
 #[async_std::test]
 async fn test_rotate_group_evicts_member() -> Result<(), ControllerError> {
-    let root = Builder::new().prefix("test-rotate-group").tempdir().unwrap();
+    let root = Builder::new()
+        .prefix("test-rotate-group")
+        .tempdir()
+        .unwrap();
     let controller = Arc::new(Controller::new(ControllerConfig {
         db_path: root.path().to_owned(),
         ..Default::default()
@@ -48,8 +51,7 @@ async fn test_rotate_group_evicts_member() -> Result<(), ControllerError> {
     assert!(rot_exns.is_empty(), "no other members → no exchanges");
 
     let sig_rot_a = SelfSigningPrefix::Ed25519Sha512(km_a.sign(rot.as_bytes())?);
-    id_a
-        .finalize_group_event(rot.as_bytes(), sig_rot_a, vec![])
+    id_a.finalize_group_event(rot.as_bytes(), sig_rot_a, vec![])
         .await?;
 
     let group_state = controller.find_state(&group_id).expect("group state");
@@ -99,12 +101,10 @@ async fn test_rotate_group_multi_party() -> Result<(), ControllerError> {
         .finalize_group_incept(icp.as_bytes(), sig_icp_a, exn_pairs)
         .await?;
     let sig_icp_b = SelfSigningPrefix::Ed25519Sha512(km_b.sign(icp.as_bytes())?);
-    id_b
-        .finalize_group_event(icp.as_bytes(), sig_icp_b, vec![])
+    id_b.finalize_group_event(icp.as_bytes(), sig_icp_b, vec![])
         .await?;
     let sig_icp_c = SelfSigningPrefix::Ed25519Sha512(km_c.sign(icp.as_bytes())?);
-    id_c
-        .finalize_group_event(icp.as_bytes(), sig_icp_c, vec![])
+    id_c.finalize_group_event(icp.as_bytes(), sig_icp_c, vec![])
         .await?;
     assert!(controller.get_kel_with_receipts(&group_id).is_some());
 
@@ -128,17 +128,15 @@ async fn test_rotate_group_multi_party() -> Result<(), ControllerError> {
     let sig_rot_a = SelfSigningPrefix::Ed25519Sha512(km_a.sign(rot.as_bytes())?);
     let sig_rot_exn_a = SelfSigningPrefix::Ed25519Sha512(km_a.sign(rot_exns[0].as_bytes())?);
     let rot_exn_sig_a = id_a.sign_with_index(sig_rot_exn_a, 0)?;
-    id_a
-        .finalize_group_event(
-            rot.as_bytes(),
-            sig_rot_a,
-            vec![(rot_exns[0].as_bytes().to_vec(), rot_exn_sig_a)],
-        )
-        .await?;
+    id_a.finalize_group_event(
+        rot.as_bytes(),
+        sig_rot_a,
+        vec![(rot_exns[0].as_bytes().to_vec(), rot_exn_sig_a)],
+    )
+    .await?;
 
     let sig_rot_b = SelfSigningPrefix::Ed25519Sha512(km_b.sign(rot.as_bytes())?);
-    id_b
-        .finalize_group_event(rot.as_bytes(), sig_rot_b, vec![])
+    id_b.finalize_group_event(rot.as_bytes(), sig_rot_b, vec![])
         .await?;
 
     let group_state = controller.find_state(&group_id).expect("group state");
@@ -191,8 +189,7 @@ async fn test_rotate_group_noop_refresh() -> Result<(), ControllerError> {
         )
         .await?;
     let sig_rot_a = SelfSigningPrefix::Ed25519Sha512(km_a.sign(rot.as_bytes())?);
-    id_a
-        .finalize_group_event(rot.as_bytes(), sig_rot_a, vec![])
+    id_a.finalize_group_event(rot.as_bytes(), sig_rot_a, vec![])
         .await?;
 
     let group_post = controller.find_state(&group_id).unwrap();
@@ -282,10 +279,7 @@ async fn incept_local(
     controller.finalize_incept(icp.as_bytes(), &sig)
 }
 
-async fn rotate_local(
-    id: &mut RedbIdentifier,
-    km: &mut CryptoBox,
-) -> Result<(), ControllerError> {
+async fn rotate_local(id: &mut RedbIdentifier, km: &mut CryptoBox) -> Result<(), ControllerError> {
     km.rotate()?;
     let pk = BasicPrefix::Ed25519(km.public_key());
     let npk = BasicPrefix::Ed25519(km.next_public_key());
@@ -301,14 +295,7 @@ async fn create_1of2_group(
     id_b: &mut RedbIdentifier,
     km_b: &CryptoBox,
 ) -> Result<keri_core::prefix::IdentifierPrefix, ControllerError> {
-    let (icp, exns) = id_a.incept_group(
-        vec![id_b.id().clone()],
-        1,
-        Some(1),
-        None,
-        None,
-        None,
-    )?;
+    let (icp, exns) = id_a.incept_group(vec![id_b.id().clone()], 1, Some(1), None, None, None)?;
     let sig_icp_a = SelfSigningPrefix::Ed25519Sha512(km_a.sign(icp.as_bytes())?);
     let sig_exn_a = SelfSigningPrefix::Ed25519Sha512(km_a.sign(exns[0].as_bytes())?);
     let exn_sig_a = id_a.sign_with_index(sig_exn_a, 0)?;
@@ -320,8 +307,7 @@ async fn create_1of2_group(
         )
         .await?;
     let sig_icp_b = SelfSigningPrefix::Ed25519Sha512(km_b.sign(icp.as_bytes())?);
-    id_b
-        .finalize_group_event(icp.as_bytes(), sig_icp_b, vec![])
+    id_b.finalize_group_event(icp.as_bytes(), sig_icp_b, vec![])
         .await?;
     Ok(group_id)
 }

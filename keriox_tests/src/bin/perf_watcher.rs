@@ -54,10 +54,10 @@ use keri_controller::{
     config::ControllerConfig, controller::Controller, BasicPrefix, CryptoBox, EndRole,
     IdentifierPrefix, KeyManager, LocationScheme, SelfSigningPrefix,
 };
+use keri_core::oobi_manager::RedbOobiStorage;
 use metrics_exporter_prometheus::{Matcher, PrometheusBuilder, PrometheusHandle};
 use tempfile::Builder;
 use url::Url;
-use keri_core::oobi_manager::RedbOobiStorage;
 use watcher::{Watcher, WatcherConfig, WatcherListener};
 use witness::{WitnessEscrowConfig, WitnessListener};
 
@@ -101,7 +101,8 @@ async fn main() -> Result<()> {
     let wits_per_id = env_usize("PERF_WITS_PER_ID", 3).min(n_witnesses);
     let base_port: u16 = env_usize("PERF_BASE_PORT", 4000) as u16;
     let parallel_verify = env_usize("PERF_PARALLEL_VERIFY", 1).max(1);
-    let slow_witness_delay = Duration::from_millis(env_usize("PERF_SLOW_WITNESS_DELAY_MS", 0) as u64);
+    let slow_witness_delay =
+        Duration::from_millis(env_usize("PERF_SLOW_WITNESS_DELAY_MS", 0) as u64);
     let mode = std::env::var("PERF_MODE").unwrap_or_else(|_| "resolve".to_string());
     let watcher_port = base_port + 900;
 
@@ -120,10 +121,7 @@ async fn main() -> Result<()> {
     for i in 0..n_witnesses {
         let port = base_port + i as u16;
         let url = Url::parse(&format!("http://127.0.0.1:{}", port))?;
-        let dir_path: PathBuf = Builder::new()
-            .prefix("perf-wit-db")
-            .tempdir()?
-            .keep();
+        let dir_path: PathBuf = Builder::new().prefix("perf-wit-db").tempdir()?.keep();
         let listener = Arc::new(WitnessListener::setup_with_redb(
             url.clone(),
             &dir_path,
@@ -132,7 +130,11 @@ async fn main() -> Result<()> {
             keri_core::event_message::keri_version::KeriVersion::V1_0,
         )?);
         let id = listener.get_prefix();
-        let delay = if i == 0 { slow_witness_delay } else { Duration::ZERO };
+        let delay = if i == 0 {
+            slow_witness_delay
+        } else {
+            Duration::ZERO
+        };
         actix_rt::spawn(
             listener.listen_http_with_query_delay((Ipv4Addr::UNSPECIFIED, port), delay),
         );
@@ -165,12 +167,8 @@ async fn main() -> Result<()> {
     let mut signers = Vec::with_capacity(n_identifiers);
     let setup_start = Instant::now();
     for i in 0..n_identifiers {
-        let assigned: Vec<&WitnessHandle> = witnesses
-            .iter()
-            .cycle()
-            .skip(i)
-            .take(wits_per_id)
-            .collect();
+        let assigned: Vec<&WitnessHandle> =
+            witnesses.iter().cycle().skip(i).take(wits_per_id).collect();
         let signer = create_signer(i, &assigned).await?;
         signers.push(signer);
     }
@@ -193,7 +191,10 @@ async fn main() -> Result<()> {
     // anything sensible to do. Run the /resolve flow once as a warmup; the
     // measured loop only times fetch_kel.
     if mode == "fetch_kel" {
-        println!("warming watcher KEL state for {} identifiers...", n_identifiers);
+        println!(
+            "warming watcher KEL state for {} identifiers...",
+            n_identifiers
+        );
         for signer in &signers {
             run_verifier_resolve(signer, &watcher_url, &http).await?;
         }
@@ -255,12 +256,18 @@ async fn main() -> Result<()> {
         );
         println!("total wall time : {:.2}s", verify_elapsed.as_secs_f64());
         println!("avg             : {} ms", avg);
-        println!("min             : {} ms", latencies_ms.first().copied().unwrap_or(0));
+        println!(
+            "min             : {} ms",
+            latencies_ms.first().copied().unwrap_or(0)
+        );
         println!("p50             : {} ms", p(0.50));
         println!("p90             : {} ms", p(0.90));
         println!("p95             : {} ms", p(0.95));
         println!("p99             : {} ms", p(0.99));
-        println!("max             : {} ms", latencies_ms.last().copied().unwrap_or(0));
+        println!(
+            "max             : {} ms",
+            latencies_ms.last().copied().unwrap_or(0)
+        );
     }
 
     // 6. Render Prometheus metrics via our local handle --------------------

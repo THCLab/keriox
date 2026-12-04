@@ -8,7 +8,8 @@ mod test_delegated_incept_postgres {
     use std::{collections::HashMap, sync::Arc};
 
     use keri_controller::{
-        config::ControllerConfig, controller::PostgresController, error::ControllerError, LocationScheme,
+        config::ControllerConfig, controller::PostgresController, error::ControllerError,
+        LocationScheme,
     };
     use keri_core::{
         prefix::IdentifierPrefix,

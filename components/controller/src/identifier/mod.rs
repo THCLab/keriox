@@ -23,8 +23,8 @@ use self::mechanics::MechanicsError;
 pub mod mechanics;
 pub mod nontransferable;
 pub mod query;
-pub mod signing;
 pub mod registry;
+pub mod signing;
 
 pub struct Identifier<D, T, S>
 where

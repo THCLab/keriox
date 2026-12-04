@@ -178,12 +178,13 @@ mod redb_backend {
                             .unwrap()
                             .filter_map(|value| value.ok().map(|v| v.value().to_vec()))
                             .filter(|value| {
-                                serde_cbor::from_slice::<SignedReply>(value)
-                                    .is_ok_and(|old| match old.reply.get_route() {
+                                serde_cbor::from_slice::<SignedReply>(value).is_ok_and(|old| {
+                                    match old.reply.get_route() {
                                         ReplyRoute::EndRoleAdd(old)
                                         | ReplyRoute::EndRoleCut(old) => old.eid == end_role.eid,
                                         _ => false,
-                                    })
+                                    }
+                                })
                             })
                             .collect();
                         for value in &previous {

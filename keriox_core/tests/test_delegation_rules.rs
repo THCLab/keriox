@@ -10,6 +10,7 @@ use std::sync::Arc;
 use keri_core::{
     actor::process_notice,
     database::redb::RedbDatabase,
+    error::Error,
     event::{
         sections::seal::{EventSeal, Seal, SourceSeal},
         KeyEvent,
@@ -19,7 +20,6 @@ use keri_core::{
         EventTypeTag,
     },
     prefix::{BasicPrefix, IdentifierPrefix, IndexedSignature, SelfSigningPrefix},
-    error::Error,
     processor::{
         basic_processor::BasicProcessor,
         escrow::{default_escrow_bus, EscrowConfig, EscrowSet},

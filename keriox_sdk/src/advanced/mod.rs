@@ -16,19 +16,19 @@ pub mod ephemeral;
 pub mod error;
 pub mod identifier;
 pub mod inspect;
+pub mod ipex;
 pub mod keys;
 pub(crate) mod meta;
 pub mod multisig;
-pub mod secrets;
 pub mod oobi;
 pub mod oobi_store;
 pub mod operations;
 pub mod protocol;
+pub mod registry;
+pub mod secrets;
 pub mod signing;
 pub mod status;
 pub mod store;
-pub mod ipex;
-pub mod registry;
 pub mod types;
 
 #[cfg(feature = "keyprovider")]
@@ -55,10 +55,10 @@ pub use status::{
 };
 pub use store::KeriStore;
 pub use types::{
-    AbandonConfig, DelegationConfig, DelegationRequest, GroupAbandonConfig,
-    GroupRotationConfig, IdentifierConfig,
-    MultisigConfig, MultisigRequest, PendingRequest, RotationConfig, SignedEnvelope,
-    SignerAlgorithm, StorageConfig, StoreRotationConfig, VerificationIssue, VerifiedPayload,
+    AbandonConfig, DelegationConfig, DelegationRequest, GroupAbandonConfig, GroupRotationConfig,
+    IdentifierConfig, MultisigConfig, MultisigRequest, PendingRequest, RotationConfig,
+    SignedEnvelope, SignerAlgorithm, StorageConfig, StoreRotationConfig, VerificationIssue,
+    VerifiedPayload,
 };
 
 #[cfg(feature = "keyprovider")]
@@ -95,8 +95,8 @@ pub use keri_core::{
 };
 pub use teliox::ipex::{Admit, Grant, IpexError};
 pub use teliox::registry::{
-    AcdcBinding, Blinding, Disclosure, Pending, Policy, Presentation, RegistryError,
-    RegistryState, Salt, StateBlock, Verdict,
+    AcdcBinding, Blinding, Disclosure, Pending, Policy, Presentation, RegistryError, RegistryState,
+    Salt, StateBlock, Verdict,
 };
 
 /// Re-exports of the underlying crates for consumers who need types this

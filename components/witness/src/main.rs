@@ -6,6 +6,7 @@ use figment::{
     providers::{Env, Format, Serialized, Yaml},
     Figment,
 };
+use keri_core::event_message::keri_version::KeriVersion;
 use keri_core::{
     oobi::{LocationScheme, Scheme},
     prefix::{CesrPrimitive, IdentifierPrefix},
@@ -13,7 +14,6 @@ use keri_core::{
 use serde::{Deserialize, Serialize};
 use serde_with::{serde_as, DurationSeconds};
 use tracing::info;
-use keri_core::event_message::keri_version::KeriVersion;
 use url::Url;
 use witness::{WitnessEscrowConfig, WitnessListener};
 

@@ -49,8 +49,8 @@ use crate::advanced::{
     },
     secrets::{FileSecretsStore, SecretsStore},
     types::{
-        AbandonConfig, DelegationConfig, GroupAbandonConfig, GroupRotationConfig,
-        IdentifierConfig, MultisigConfig,
+        AbandonConfig, DelegationConfig, GroupAbandonConfig, GroupRotationConfig, IdentifierConfig,
+        MultisigConfig,
     },
 };
 
@@ -226,8 +226,8 @@ impl KeriStore {
         let next_pk = crate::advanced::keys::derive_public_key(&next_seed, true)?;
 
         let controller = self.get_or_create_controller(db_path)?;
-        let id = create_identifier_with_controller(&controller, signer.clone(), next_pk, config)
-            .await?;
+        let id =
+            create_identifier_with_controller(&controller, signer.clone(), next_pk, config).await?;
 
         use keri_core::prefix::CesrPrimitive;
         self.write_file(alias, "priv_key", &current_seed.to_str())?;
@@ -323,7 +323,8 @@ impl KeriStore {
         // so the AID stays on a single curve across rotations (otherwise
         // a P-256 AID would silently transition to Ed25519 after the
         // rotation after next).
-        let (new_next_seed, new_next_pk) = crate::advanced::keys::generate_keypair(algorithm, true)?;
+        let (new_next_seed, new_next_pk) =
+            crate::advanced::keys::generate_keypair(algorithm, true)?;
 
         let mut id = self.load(alias)?;
         let signer = self.load_next_signer(alias)?;
@@ -498,12 +499,18 @@ impl KeriStore {
                 id.get_location(&IdentifierPrefix::Basic(witness.clone()))?
                     .into_iter()
                     .next()
-                    .ok_or_else(|| Error::Other(format!("no location known for witness {witness:?}")))
+                    .ok_or_else(|| {
+                        Error::Other(format!("no location known for witness {witness:?}"))
+                    })
             })
             .collect::<Result<Vec<_>>>()?;
         let witness_threshold = match witness_config.tally {
             keri_core::event::sections::threshold::SignatureThreshold::Simple(t) => t,
-            _ => return Err(Error::Other("the witness threshold is not an integer".into())),
+            _ => {
+                return Err(Error::Other(
+                    "the witness threshold is not an integer".into(),
+                ))
+            }
         };
         Ok(IdentifierConfig {
             witnesses,
@@ -578,8 +585,10 @@ impl KeriStore {
         alias: &str,
         signer: S,
         config: AbandonConfig,
-    ) -> Result<(SelfAddressingIdentifier, Option<crate::advanced::operations::AwaitingDelegator>)>
-    {
+    ) -> Result<(
+        SelfAddressingIdentifier,
+        Option<crate::advanced::operations::AwaitingDelegator>,
+    )> {
         let mut id = self.load(alias)?;
         crate::advanced::operations::abandon(&mut id, signer, config).await
     }

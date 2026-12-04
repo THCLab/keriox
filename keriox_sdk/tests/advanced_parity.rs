@@ -7,6 +7,12 @@
 #![allow(unused_imports)]
 
 use keri_sdk::advanced::{
+    // CESR stream inspection.
+    inspect::inspect_stream,
+    // IPEX grants and admits.
+    ipex::{admit, grant},
+    // Key generation.
+    keys::{generate_ed25519_seed, seed_from_code},
     // Compound operations dkms-bin drives directly.
     operations::{
         accept_multisig_event, collect_receipts, create_multisig, delegation_request,
@@ -14,14 +20,8 @@ use keri_sdk::advanced::{
     },
     // Credentials and their registries.
     registry::{issue, issue_group, presentation, revoke, update, verify},
-    // IPEX grants and admits.
-    ipex::{admit, grant},
     // Signing / SAID helpers.
     signing::{compute_said, parse_signed_envelope, saidify_json},
-    // Key generation.
-    keys::{generate_ed25519_seed, seed_from_code},
-    // CESR stream inspection.
-    inspect::inspect_stream,
     // Core types and traits.
     ActionRequired,
     BasicPrefix,

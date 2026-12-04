@@ -34,7 +34,9 @@ pub async fn client_gate<B: MessageBody + 'static>(
             return Ok(req.into_response(response).map_into_right_body());
         }
     }
-    next.call(req).await.map(ServiceResponse::map_into_left_body)
+    next.call(req)
+        .await
+        .map(ServiceResponse::map_into_left_body)
 }
 
 #[cfg(test)]
@@ -52,7 +54,9 @@ mod tests {
         let minimum = minimum.map(|minimum| Version::parse(minimum).unwrap());
         let app = test::init_service(
             App::new()
-                .wrap(from_fn(move |req, next| client_gate(minimum.clone(), req, next)))
+                .wrap(from_fn(move |req, next| {
+                    client_gate(minimum.clone(), req, next)
+                }))
                 .route("/process", web::post().to(HttpResponse::Ok))
                 .route("/info", web::get().to(HttpResponse::Ok)),
         )

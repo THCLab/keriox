@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use keri_controller::{ActionRequired, IdentifierPrefix};
 use keri_controller::{config::ControllerConfig, controller::Controller, error::ControllerError};
+use keri_controller::{ActionRequired, IdentifierPrefix};
 use keri_core::{
     prefix::{BasicPrefix, CesrPrimitive, SelfSigningPrefix},
     signer::{CryptoBox, KeyManager},
@@ -108,7 +108,9 @@ async fn test_group_incept() -> Result<(), ControllerError> {
     );
 
     // An unknown group cannot be spoken for.
-    let stranger: IdentifierPrefix = "EHng2fV42DdKb5TLMIs6bbjFkPNmIdQ5mSFn6BTnySJj".parse().unwrap();
+    let stranger: IdentifierPrefix = "EHng2fV42DdKb5TLMIs6bbjFkPNmIdQ5mSFn6BTnySJj"
+        .parse()
+        .unwrap();
     let sig = SelfSigningPrefix::Ed25519Sha512(km1.sign(payload.as_bytes())?);
     assert!(
         identifier1

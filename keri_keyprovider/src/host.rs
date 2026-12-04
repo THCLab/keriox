@@ -13,9 +13,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::{
-    KeyProvider, KeyProviderFactory, PublicKeyData, Result, SignatureAlgorithm,
-};
+use crate::{KeyProvider, KeyProviderFactory, PublicKeyData, Result, SignatureAlgorithm};
 
 type SignCallback = Arc<dyn Fn(&str, &[u8]) -> Result<Vec<u8>> + Send + Sync>;
 type PublicKeyCallback = Arc<dyn Fn(&str) -> Result<PublicKeyData> + Send + Sync>;

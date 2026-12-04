@@ -80,10 +80,13 @@ where
             .witnesses()
             .map(IdentifierPrefix::Basic)
             .collect::<Vec<_>>();
-        for asked in queries.iter().filter_map(|(query, _)| match query.get_route() {
-            QueryRoute::Logs { args, .. } => args.src.clone(),
-            _ => None,
-        }) {
+        for asked in queries
+            .iter()
+            .filter_map(|(query, _)| match query.get_route() {
+                QueryRoute::Logs { args, .. } => args.src.clone(),
+                _ => None,
+            })
+        {
             if !witnesses.contains(&asked) {
                 witnesses.push(asked);
             }

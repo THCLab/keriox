@@ -4,8 +4,8 @@
 //! test delivers itself, as an application would through a messagebox.
 
 use keri_controller::{
-    controller::Controller, error::ControllerError, identifier::Identifier,
-    ActionRequired, LocationScheme,
+    controller::Controller, error::ControllerError, identifier::Identifier, ActionRequired,
+    LocationScheme,
 };
 use keri_core::{
     database::{EscrowCreator, EventDatabase},
@@ -90,11 +90,21 @@ where
     receipts(&mut delegator, &delegator_keys, &delegator_id, &witness_id).await?;
 
     // Each side knows the other's KEL, as contacts.
-    for notice in delegatee_controller.get_kel_with_receipts(&delegatee_id).unwrap() {
-        delegator_controller.known_events.save(&Message::Notice(notice))?;
+    for notice in delegatee_controller
+        .get_kel_with_receipts(&delegatee_id)
+        .unwrap()
+    {
+        delegator_controller
+            .known_events
+            .save(&Message::Notice(notice))?;
     }
-    for notice in delegator_controller.get_kel_with_receipts(&delegator_id).unwrap() {
-        delegatee_controller.known_events.save(&Message::Notice(notice))?;
+    for notice in delegator_controller
+        .get_kel_with_receipts(&delegator_id)
+        .unwrap()
+    {
+        delegatee_controller
+            .known_events
+            .save(&Message::Notice(notice))?;
     }
 
     // The delegatee requests a delegated inception.
@@ -119,7 +129,9 @@ where
         )
         .await?;
     // Not accepted yet: the delegating event is missing.
-    assert!(delegatee_controller.get_kel_with_receipts(&delegate_id).is_none());
+    assert!(delegatee_controller
+        .get_kel_with_receipts(&delegate_id)
+        .is_none());
     let [request] = forwards.as_slice() else {
         panic!("one forward, to the delegator: {forwards:?}")
     };

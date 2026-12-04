@@ -254,9 +254,7 @@ mod tests {
 
     #[tokio::test]
     async fn p256_sign_verify_roundtrip() {
-        use p256::ecdsa::{
-            signature::Verifier as _, Signature, VerifyingKey,
-        };
+        use p256::ecdsa::{signature::Verifier as _, Signature, VerifyingKey};
 
         let provider =
             SoftwareKeyProvider::generate("test", SignatureAlgorithm::EcdsaSecp256r1).unwrap();

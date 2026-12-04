@@ -138,9 +138,7 @@ impl From<keri_controller::identifier::mechanics::MechanicsError> for Error {
 
 impl From<keri_controller::error::ControllerError> for Error {
     fn from(e: keri_controller::error::ControllerError) -> Self {
-        use keri_controller::{
-            error::ControllerError, identifier::mechanics::MechanicsError,
-        };
+        use keri_controller::{error::ControllerError, identifier::mechanics::MechanicsError};
         match e {
             ControllerError::Mechanic(MechanicsError::IdentifierAbandoned(id)) => {
                 Error::IdentifierAbandoned(id)

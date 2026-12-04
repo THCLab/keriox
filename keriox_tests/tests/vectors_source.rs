@@ -90,9 +90,7 @@ fn text(message: Message) -> String {
 
 fn signed_event(event: &KeriEvent<KeyEvent>, signers: &[&Signer]) -> String {
     let sigs = sign(&event.encode().unwrap(), signers);
-    text(
-        Message::Notice(Notice::Event(event.sign(sigs, None, None))),
-    )
+    text(Message::Notice(Notice::Event(event.sign(sigs, None, None))))
 }
 
 fn timestamped<D: serde::Serialize>(data: D) -> Timestamped<D> {
@@ -254,14 +252,12 @@ fn kels() -> Vec<Value> {
         .iter()
         .map(|w| {
             let sig = SelfSigningPrefix::Ed25519Sha512(w.sign(&raw).unwrap());
-            text(
-                Message::Notice(Notice::NontransferableRct(
-                    SignedNontransferableReceipt::new(
-                        &receipt,
-                        vec![Nontransferable::Couplet(vec![(witness_key(w), sig)])],
-                    ),
-                )),
-            )
+            text(Message::Notice(Notice::NontransferableRct(
+                SignedNontransferableReceipt::new(
+                    &receipt,
+                    vec![Nontransferable::Couplet(vec![(witness_key(w), sig)])],
+                ),
+            )))
         })
         .collect();
     vecs.push(kel_vector(
@@ -338,9 +334,11 @@ fn kels() -> Vec<Value> {
         |event: &KeriEvent<KeyEvent>, signer: &Signer, anchor: &KeriEvent<KeyEvent>, sn| {
             let sigs = sign(&event.encode().unwrap(), &[signer]);
             let seal = SourceSeal::new(sn, anchor.digest().unwrap());
-            text(
-                Message::Notice(Notice::Event(event.sign(sigs, None, Some(seal)))),
-            )
+            text(Message::Notice(Notice::Event(event.sign(
+                sigs,
+                None,
+                Some(seal),
+            ))))
         };
     vecs.push(kel_vector(
         "kel/delegated",
@@ -404,11 +402,9 @@ fn streams() -> Vec<Value> {
     vecs.push(stream_vector(
         "stream/qry/ksn",
         "key state query signed with a -Y group",
-        text(
-            Message::Op(Op::Query(SignedQueryMessage::KelQuery(
-                SignedKelQuery::new_trans(qry, id.clone(), sigs),
-            ))),
-        ),
+        text(Message::Op(Op::Query(SignedQueryMessage::KelQuery(
+            SignedKelQuery::new_trans(qry, id.clone(), sigs),
+        )))),
         &[],
     ));
 
@@ -430,13 +426,11 @@ fn streams() -> Vec<Value> {
     vecs.push(stream_vector(
         "stream/rpy/end-role/transferable",
         "end role reply signed by a transferable controller with a -X group",
-        text(
-            Message::Op(Op::Reply(SignedReply::new_trans(
-                end_role,
-                seal.clone(),
-                sigs,
-            ))),
-        ),
+        text(Message::Op(Op::Reply(SignedReply::new_trans(
+            end_role,
+            seal.clone(),
+            sigs,
+        )))),
         &[],
     ));
     let loc = reply(ReplyRoute::LocScheme(LocationScheme {
@@ -448,13 +442,11 @@ fn streams() -> Vec<Value> {
     vecs.push(stream_vector(
         "stream/rpy/loc-scheme/nontransferable",
         "location reply signed by a witness with a receipt couple",
-        text(
-            Message::Op(Op::Reply(SignedReply::new_nontrans(
-                loc,
-                witness_key(&witness),
-                sig,
-            ))),
-        ),
+        text(Message::Op(Op::Reply(SignedReply::new_nontrans(
+            loc,
+            witness_key(&witness),
+            sig,
+        )))),
         &[],
     ));
 

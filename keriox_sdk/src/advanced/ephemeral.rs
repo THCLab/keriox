@@ -104,7 +104,11 @@ impl EphemeralIdentifier {
             &qry.encode()
                 .map_err(|e| Error::EncodingError(e.to_string()))?,
         )?;
-        match self.id.finalize_query(witness.clone(), qry, signature).await {
+        match self
+            .id
+            .finalize_query(witness.clone(), qry, signature)
+            .await
+        {
             Ok(PossibleResponse::Kel(messages)) => {
                 let cesr = messages
                     .into_iter()
@@ -129,14 +133,22 @@ impl EphemeralIdentifier {
     ///
     /// # Errors
     /// - [`Error::Controller`] on network or query failures.
-    pub async fn pull_ksn(&self, id: &IdentifierPrefix, witness: &LocationScheme) -> Result<String> {
+    pub async fn pull_ksn(
+        &self,
+        id: &IdentifierPrefix,
+        witness: &LocationScheme,
+    ) -> Result<String> {
         let witness_id = basic_eid(witness)?;
         let qry = self.id.query_ksn(id, witness_id);
         let signature = self.sign(
             &qry.encode()
                 .map_err(|e| Error::EncodingError(e.to_string()))?,
         )?;
-        match self.id.finalize_query(witness.clone(), qry, signature).await? {
+        match self
+            .id
+            .finalize_query(witness.clone(), qry, signature)
+            .await?
+        {
             PossibleResponse::Ksn(ksn) => serde_json::to_string_pretty(&ksn.reply.data)
                 .map_err(|e| Error::EncodingError(e.to_string())),
             other => Err(Error::Other(format!(

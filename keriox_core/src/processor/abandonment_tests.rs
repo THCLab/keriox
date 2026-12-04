@@ -330,7 +330,10 @@ fn unsound_next_commitments() -> Vec<(Vec<BasicPrefix>, SignatureThreshold)> {
             vec![a.clone(), b.clone()],
             SignatureThreshold::single_weighted(vec![(1, 2), (1, 2), (1, 2)]),
         ),
-        (vec![a, b], SignatureThreshold::single_weighted(vec![(1, 1)])),
+        (
+            vec![a, b],
+            SignatureThreshold::single_weighted(vec![(1, 1)]),
+        ),
     ]
 }
 
@@ -350,7 +353,9 @@ fn a_zero_next_threshold_with_next_keys_is_accepted() {
     fx.processor
         .process_notice(&signed(&icp, &current, 0, None))
         .unwrap();
-    assert!(state(&fx, &icp.data.get_prefix()).unwrap().is_transferable());
+    assert!(state(&fx, &icp.data.get_prefix())
+        .unwrap()
+        .is_transferable());
 }
 
 #[test]
@@ -623,13 +628,7 @@ fn an_end_role_reply_from_an_abandoned_identifier_is_refused() {
     let oobi_manager = OobiManager::new(fx.storage.events_db.clone()).unwrap();
 
     let watcher = IdentifierPrefix::Basic(key(&Signer::new()));
-    let rpy = generate_end_role(
-        &id,
-        &watcher,
-        Role::Watcher,
-        true,
-        KeriVersion::V1_0,
-    );
+    let rpy = generate_end_role(&id, &watcher, Role::Watcher, true, KeriVersion::V1_0);
     let sig = SelfSigningPrefix::Ed25519Sha512(last_keys.sign(rpy.encode().unwrap()).unwrap());
     let signed = SignedReply::new_trans(
         rpy,
@@ -807,7 +806,10 @@ fn a_received_delegated_rotation_needs_its_delegators_anchor() {
         &drt,
         &next,
         0,
-        Some(SourceSeal::new(anchor.data.get_sn(), anchor.digest().unwrap())),
+        Some(SourceSeal::new(
+            anchor.data.get_sn(),
+            anchor.digest().unwrap(),
+        )),
     ));
     fx.processor.process_notice(&anchored).unwrap();
     assert!(state(&fx, &d.delegate).unwrap().is_abandoned());

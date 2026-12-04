@@ -68,8 +68,13 @@ impl ProviderKeys<'_> {
             .map_err(|e| Error::PersistenceError(format!("create {alias}'s directory: {e}")))?;
         let controller = self.store.controller_for(alias)?;
         let (precursor, delegated_aid, dip_cesr) =
-            operations::build_delegation_request_with_controller(&controller, current, next_pk, config)
-                .await?;
+            operations::build_delegation_request_with_controller(
+                &controller,
+                current,
+                next_pk,
+                config,
+            )
+            .await?;
 
         if let Some(kel) = delegator_kel.filter(|k| !k.is_empty()) {
             let notices = parse_notice_stream(kel.as_bytes())
@@ -86,7 +91,10 @@ impl ProviderKeys<'_> {
         // delegated KEL.
         self.store.save_delegated_prefix(alias, &delegated_aid)?;
         self.store.set_key_labels(alias, &labels)?;
-        Ok(DelegatedInception { delegated_aid, dip_cesr })
+        Ok(DelegatedInception {
+            delegated_aid,
+            dip_cesr,
+        })
     }
 
     /// Apply the delegator's signed approval (`ixn`, CESR) to `alias`'s
@@ -147,13 +155,15 @@ impl ProviderKeys<'_> {
                 tokio::time::sleep(delay).await;
                 delay = delay.mul_f64(retry.multiplier).min(retry.max_delay);
             }
-            self.collect_from(&mut id, &signer, delegator, &witnesses).await;
+            self.collect_from(&mut id, &signer, delegator, &witnesses)
+                .await;
             if !sent {
                 if let IdentifierPrefix::SelfAddressing(said) = &delegated {
                     sent = id.publish_approved_delegated_event(&said.said).await?;
                 }
             }
-            self.collect_from(&mut id, &signer, &delegated, &witnesses).await;
+            self.collect_from(&mut id, &signer, &delegated, &witnesses)
+                .await;
             if id.find_state(&delegated).is_ok() {
                 accepted = true;
                 break;

@@ -70,11 +70,7 @@ impl Serialize for KeyStateNotice {
 impl KeyStateNotice {
     /// The key state notice of `state` in `version`, whose latest event
     /// this node saw as the `first_seen`th event of the KEL.
-    pub fn new_ksn(
-        state: IdentifierState,
-        first_seen: u64,
-        version: KeriVersion,
-    ) -> Self {
+    pub fn new_ksn(state: IdentifierState, first_seen: u64, version: KeriVersion) -> Self {
         let dt: DateTime<FixedOffset> = DateTime::from(Utc::now());
 
         KeyStateNotice {
@@ -86,7 +82,6 @@ impl KeyStateNotice {
         }
     }
 }
-
 
 /// `vn`: a KERI version as `[major, minor]`.
 mod version_number {
@@ -187,9 +182,8 @@ pub(crate) mod fixtures {
             .into_iter()
             .map(|event| {
                 let signer = &keys[establishment(event.data.get_sn()).1];
-                let sig = SelfSigningPrefix::Ed25519Sha512(
-                    signer.sign(event.encode().unwrap()).unwrap(),
-                );
+                let sig =
+                    SelfSigningPrefix::Ed25519Sha512(signer.sign(event.encode().unwrap()).unwrap());
                 event.sign(vec![IndexedSignature::new_both_same(sig, 0)], None, None)
             })
             .collect();
@@ -213,9 +207,8 @@ pub(crate) mod fixtures {
             SerializationFormats::JSON,
         );
         let (est_sn, key) = establishment(sn);
-        let sig = SelfSigningPrefix::Ed25519Sha512(
-            kel.keys[key].sign(reply.encode().unwrap()).unwrap(),
-        );
+        let sig =
+            SelfSigningPrefix::Ed25519Sha512(kel.keys[key].sign(reply.encode().unwrap()).unwrap());
         let est = &kel.events[est_sn as usize].event_message;
         let signed = SignedReply::new_trans(
             reply,

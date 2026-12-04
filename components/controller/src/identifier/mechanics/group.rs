@@ -77,26 +77,16 @@ where
         let mut exchanges = participants
             .iter()
             .map(|id| -> Result<_, _> {
-                let exn = event_generator::exchange(
-                    &self.id,
-                    id,
-                    &icp,
-                    ForwardTopic::Multisig,
-                )
-                .encode()?;
+                let exn = event_generator::exchange(&self.id, id, &icp, ForwardTopic::Multisig)
+                    .encode()?;
                 String::from_utf8(exn).map_err(|_e| MechanicsError::EventFormatError)
             })
             .collect::<Result<Vec<String>, MechanicsError>>()?;
 
         if let Some(delegator) = delegator {
             let delegation_request = String::from_utf8(
-                event_generator::exchange(
-                    &self.id,
-                    &delegator,
-                    &icp,
-                    ForwardTopic::Delegate,
-                )
-                .encode()?,
+                event_generator::exchange(&self.id, &delegator, &icp, ForwardTopic::Delegate)
+                    .encode()?,
             )
             .map_err(|_e| MechanicsError::EventFormatError)?;
             exchanges.push(delegation_request);
@@ -288,13 +278,8 @@ where
             .iter()
             .filter(|id| *id != &self.id)
             .map(|id| -> Result<_, _> {
-                let exn = event_generator::exchange(
-                    &self.id,
-                    id,
-                    &rot,
-                    ForwardTopic::Multisig,
-                )
-                .encode()?;
+                let exn = event_generator::exchange(&self.id, id, &rot, ForwardTopic::Multisig)
+                    .encode()?;
                 String::from_utf8(exn).map_err(|_e| MechanicsError::EventFormatError)
             })
             .collect::<Result<Vec<String>, MechanicsError>>()?;
@@ -303,13 +288,8 @@ where
         // has to anchor: ask for it the way a delegated inception does.
         if let Some(delegator) = delegator {
             let delegation_request = String::from_utf8(
-                event_generator::exchange(
-                    &self.id,
-                    &delegator,
-                    &rot,
-                    ForwardTopic::Delegate,
-                )
-                .encode()?,
+                event_generator::exchange(&self.id, &delegator, &rot, ForwardTopic::Delegate)
+                    .encode()?,
             )
             .map_err(|_e| MechanicsError::EventFormatError)?;
             exchanges.push(delegation_request);
@@ -390,13 +370,8 @@ where
             .iter()
             .filter(|id| *id != &self.id)
             .map(|id| -> Result<_, _> {
-                let exn = event_generator::exchange(
-                    &self.id,
-                    id,
-                    &ixn,
-                    ForwardTopic::Multisig,
-                )
-                .encode()?;
+                let exn = event_generator::exchange(&self.id, id, &ixn, ForwardTopic::Multisig)
+                    .encode()?;
                 String::from_utf8(exn).map_err(|_e| MechanicsError::EventFormatError)
             })
             .collect::<Result<Vec<String>, MechanicsError>>()?;

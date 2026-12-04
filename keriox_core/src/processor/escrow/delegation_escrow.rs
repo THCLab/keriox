@@ -161,7 +161,10 @@ impl<D: EventDatabase + EscrowCreator + 'static> Notifier for DelegationEscrow<D
                     let event = &signed_event.event_message;
                     let delegator_id = match (&event.data.event_data, &event.event_type) {
                         (EventData::Dip(dip), _) => Ok(dip.delegator.clone()),
-                        (EventData::Rot(_) | EventData::Drt(_), crate::event_message::EventTypeTag::Drt) => {
+                        (
+                            EventData::Rot(_) | EventData::Drt(_),
+                            crate::event_message::EventTypeTag::Drt,
+                        ) => {
                             let storage = EventStorage::new(self.db.clone());
                             storage
                                 .get_state(&signed_event.event_message.data.get_prefix())

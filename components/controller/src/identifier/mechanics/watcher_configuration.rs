@@ -27,11 +27,7 @@ where
     /// Generate an `end_role_add` reply authorizing `eid` for `role`. The
     /// role-generic form behind [`add_watcher`](Self::add_watcher); callers
     /// that authorize a mailbox endpoint use [`add_messagebox`](Self::add_messagebox).
-    pub fn add_role(
-        &self,
-        eid: IdentifierPrefix,
-        role: Role,
-    ) -> Result<String, MechanicsError> {
+    pub fn add_role(&self, eid: IdentifierPrefix, role: Role) -> Result<String, MechanicsError> {
         String::from_utf8(
             event_generator::generate_end_role(
                 &self.id,
@@ -65,7 +61,7 @@ where
                 false,
                 self.known_events.version,
             )
-                .encode()?,
+            .encode()?,
         )
         .map_err(|_e| MechanicsError::EventFormatError)
     }

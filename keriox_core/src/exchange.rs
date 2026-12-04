@@ -3,8 +3,8 @@
 
 use crate::event_message::keri_version::KeriVersion;
 use said::derivation::{HashFunction, HashFunctionCode};
-use said::SelfAddressingIdentifier;
 use said::version::format::SerializationFormats;
+use said::SelfAddressingIdentifier;
 use serde::{de, ser::SerializeStruct, Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::event_message::field_map::FieldMap;
@@ -270,7 +270,9 @@ mod tests {
             .unwrap();
         let exn = forward().to_message(
             &sender,
-            &"EJccSRTfXYF6wrUVuenAIHzwcx3hJugeiJsEKmndi5q1".parse().unwrap(),
+            &"EJccSRTfXYF6wrUVuenAIHzwcx3hJugeiJsEKmndi5q1"
+                .parse()
+                .unwrap(),
             SerializationFormats::JSON,
             HashFunctionCode::Blake3_256,
         );
@@ -354,8 +356,12 @@ mod tests {
     #[test]
     fn a_malformed_forward_is_refused() {
         let exn = forward().to_message(
-            &"EKYLUMmNPZeEs77Zvclf0bSN5IN-mLfLpx2ySb-HDlk4".parse().unwrap(),
-            &"EJccSRTfXYF6wrUVuenAIHzwcx3hJugeiJsEKmndi5q1".parse().unwrap(),
+            &"EKYLUMmNPZeEs77Zvclf0bSN5IN-mLfLpx2ySb-HDlk4"
+                .parse()
+                .unwrap(),
+            &"EJccSRTfXYF6wrUVuenAIHzwcx3hJugeiJsEKmndi5q1"
+                .parse()
+                .unwrap(),
             SerializationFormats::JSON,
             HashFunctionCode::Blake3_256,
         );
@@ -364,4 +370,3 @@ mod tests {
         assert!(serde_json::from_value::<ExchangeMessage>(body).is_err());
     }
 }
-

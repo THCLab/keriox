@@ -103,11 +103,7 @@ async fn group_lifecycle_any_member_may_sign(infra: &mut TestInfra) {
         .await
         .expect("group ready");
     assert_eq!(team_alice.id(), group_id);
-    assert!(team_alice
-        .members()
-        .unwrap()
-        .iter()
-        .any(|m| m == bob.id()));
+    assert!(team_alice.members().unwrap().iter().any(|m| m == bob.id()));
 
     // ── The group signs; both stores verify ───────────────────────────────
     let signed = team_alice

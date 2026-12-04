@@ -128,12 +128,10 @@ where
                 // Witnesses and watchers keep no forwards: the application
                 // delivers them.
                 #[cfg(feature = "exchange")]
-                Op::Exchange(_) => {
-                    return Err(TransportError::UnknownError(
-                        "forwards are delivered by the application, not posted to a witness or watcher"
-                            .into(),
-                    ))
-                }
+                Op::Exchange(_) => return Err(TransportError::UnknownError(
+                    "forwards are delivered by the application, not posted to a witness or watcher"
+                        .into(),
+                )),
             },
         };
         let url = endpoint(&loc, path)?;

@@ -63,7 +63,10 @@ impl FromStr for IdentityId {
 }
 
 impl serde::Serialize for IdentityId {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
         serializer.collect_str(self)
     }
 }
@@ -141,17 +144,19 @@ impl FromStr for CredentialId {
             expected: "credential id registry part",
             cause: e.to_string(),
         })?;
-        let said =
-            SelfAddressingIdentifier::from_str(said).map_err(|e| Error::InvalidInput {
-                expected: "credential id digest part",
-                cause: e.to_string(),
-            })?;
+        let said = SelfAddressingIdentifier::from_str(said).map_err(|e| Error::InvalidInput {
+            expected: "credential id digest part",
+            cause: e.to_string(),
+        })?;
         Ok(CredentialId { registry, said })
     }
 }
 
 impl serde::Serialize for CredentialId {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
         serializer.collect_str(self)
     }
 }

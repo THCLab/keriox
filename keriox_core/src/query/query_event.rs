@@ -244,4 +244,3 @@ fn the_oobi_query_of_the_specification_round_trips() {
     );
     assert_eq!(String::from_utf8(qry.encode().unwrap()).unwrap(), raw);
 }
-

@@ -90,11 +90,7 @@ impl<S: OobiStorageBackend> Watcher<S> {
     /// [`WatcherData::forward_query_from`] in isolation — production
     /// traffic should still arrive via the `/query` HTTP handler so
     /// signature verification runs first.
-    pub async fn fetch_kel(
-        &self,
-        id: &IdentifierPrefix,
-        from_sn: u64,
-    ) -> Result<(), ActorError> {
+    pub async fn fetch_kel(&self, id: &IdentifierPrefix, from_sn: u64) -> Result<(), ActorError> {
         self.watcher_data.forward_query_from(id, from_sn).await
     }
 

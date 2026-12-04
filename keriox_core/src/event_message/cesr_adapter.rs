@@ -116,8 +116,8 @@ impl CesrMessage {
             // In an attachment group, so that a nested message is never
             // read as the next message of the stream.
             let attachments = self.attachment_values()?;
-            let group = Value::universal_group(UniversalCode::Attachments, attachments)
-                .map_err(|_| ())?;
+            let group =
+                Value::universal_group(UniversalCode::Attachments, attachments).map_err(|_| ())?;
             result.extend_from_slice(&group.to_cesr());
         }
         Ok(result)
@@ -135,7 +135,8 @@ impl CesrMessage {
             let mut frame = vec![Value::non_native_body(&nested.payload).map_err(|_| ())?];
             frame.extend(nested.attachment_values()?);
             values.push(
-                Value::universal_group(UniversalCode::BodyWithAttachments, frame).map_err(|_| ())?,
+                Value::universal_group(UniversalCode::BodyWithAttachments, frame)
+                    .map_err(|_| ())?,
             );
         }
         Ok(values)
@@ -178,7 +179,11 @@ fn framed(values: Vec<Value>, depth: usize) -> Result<CesrMessage, ParseError> {
                 "native CESR message bodies are not supported".into(),
             ))
         }
-        _ => return Err(ParseError::CesrError("a framed message without a body".into())),
+        _ => {
+            return Err(ParseError::CesrError(
+                "a framed message without a body".into(),
+            ))
+        }
     };
     let mut message = CesrMessage {
         payload,
@@ -667,7 +672,11 @@ impl TryFrom<Payload> for EventType {
             Payload::CBOR(_) => SerializationFormats::CBOR,
             Payload::MGPK(_) => SerializationFormats::MGPK,
             #[allow(unreachable_patterns)]
-            _ => return Err(ParseError::DeserializeError("unsupported message body".into())),
+            _ => {
+                return Err(ParseError::DeserializeError(
+                    "unsupported message body".into(),
+                ))
+            }
         };
         let event = read_by_type(&raw, &body_kind)?;
 
@@ -993,8 +1002,12 @@ fn signed_key_event(
 ) -> Result<Notice, ParseError> {
     // A parsed `drt` carries the same data as a `rot`; only the type tag
     // says it is delegated and may carry source seals.
-    match (event_message.data.get_event_data(), &event_message.event_type) {
-        (EventData::Dip(_) | EventData::Drt(_), _) | (_, crate::event_message::EventTypeTag::Drt) => {
+    match (
+        event_message.data.get_event_data(),
+        &event_message.event_type,
+    ) {
+        (EventData::Dip(_) | EventData::Drt(_), _)
+        | (_, crate::event_message::EventTypeTag::Drt) => {
             // Scan all attachment groups instead of pattern-matching the
             // last two: a witnessed delegated event in a KEL stream
             // carries source-seal couples, controller signatures *and*
@@ -1012,9 +1025,7 @@ fn signed_key_event(
                         witness_sigs.push(Nontransferable::Indexed(indexed_signatures(indexed)?))
                     }
                     Group::NontransReceiptCouples(couples) => {
-                        witness_sigs.push(Nontransferable::Couplet(
-                            receipt_couples(couples)?,
-                        ))
+                        witness_sigs.push(Nontransferable::Couplet(receipt_couples(couples)?))
                     }
                     _ => {}
                 }
@@ -1250,12 +1261,21 @@ pub mod test {
         let frame = cesrox::value::Value::universal_group(
             cesrox::universal_codes::UniversalCode::BodyWithAttachments,
             std::iter::once(cesrox::value::Value::non_native_body(&inner.payload).unwrap())
-                .chain(inner.attachments.iter().cloned().map(cesrox::value::Value::SpecificGroup))
+                .chain(
+                    inner
+                        .attachments
+                        .iter()
+                        .cloned()
+                        .map(cesrox::value::Value::SpecificGroup),
+                )
                 .collect(),
         )
         .unwrap();
         framed.extend(frame.to_cesr());
-        assert_eq!(super::parse_cesr_stream_many(&framed).unwrap(), vec![outer, inner]);
+        assert_eq!(
+            super::parse_cesr_stream_many(&framed).unwrap(),
+            vec![outer, inner]
+        );
     }
 
     /// Nesting has a depth limit, and only an exchange may carry messages.
@@ -1357,10 +1377,7 @@ pub mod test {
         let stream = br#"-_AAACAA{"v":"KERI10JSON0001e7_","t":"icp","d":"EBfxc4RiVY6saIFmUfEtETs1FcqmktZW88UkbnOg0Qen","i":"EBfxc4RiVY6saIFmUfEtETs1FcqmktZW88UkbnOg0Qen","s":"0","kt":"2","k":["DErocgXD2RGSyvn3MObcx59jeOsEQhv2TqHirVkzrp0Q","DFXLiTjiRdSBPLL6hLa0rskIxk3dh4XwJLfctkJFLRSS","DE9YgIQVgpLwocTVrG8tidKScsQSMWwLWywNC48fhq4f"],"nt":"2","n":["EDJk5EEpC4-tQ7YDwBiKbpaZahh1QCyQOnZRF7p2i8k8","EAXfDjKvUFRj-IEB_o4y-Y_qeJAjYfZtOMD9e7vHNFss","EN8l6yJC2PxribTN0xfri6bLz34Qvj-x3cNwcV3DvT2m"],"bt":"0","b":[],"c":[],"a":[]}-KBCAAD4SyJSYlsQG22MGXzRGz2PTMqpkgOyUfq7cS99sC2BCWwdVmEMKiTEeWe5kv-l_d9auxdadQuArLtAGEArW8wEABD0z_vQmFImZXfdR-0lclcpZFfkJJJNXDcUNrf7a-mGsxNLprJo-LROwDkH5m7tVrb-a1jcor2dHD9Jez-r4bQIACBFeU05ywfZycLdR0FxCvAR9BfV9im8tWe1DglezqJLf-vHRQSChY1KafbYNc96hYYpbuN90WzuCRMgV8KgRsEC"#;
         let parsed = super::parse_cesr_stream(stream);
         assert!(parsed.is_ok());
-        assert_eq!(
-            parsed.unwrap().to_cesr().unwrap(),
-            stream
-        );
+        assert_eq!(parsed.unwrap().to_cesr().unwrap(), stream);
     }
 
     #[test]

@@ -324,12 +324,22 @@ impl Identity {
         Ok(match &self.keys {
             Keys::Software => {
                 let signer = self.keri.store.load_signer(&self.alias)?;
-                crate::advanced::ipex::grant(&identifier, &signer, recipient, &presentation, message)?
+                crate::advanced::ipex::grant(
+                    &identifier,
+                    &signer,
+                    recipient,
+                    &presentation,
+                    message,
+                )?
             }
             #[cfg(feature = "keyprovider")]
-            Keys::Provider { current, .. } => {
-                crate::advanced::ipex::grant(&identifier, current, recipient, &presentation, message)?
-            }
+            Keys::Provider { current, .. } => crate::advanced::ipex::grant(
+                &identifier,
+                current,
+                recipient,
+                &presentation,
+                message,
+            )?,
         })
     }
 
@@ -369,12 +379,11 @@ impl Identity {
     /// Admit a grant sent to this identity; returns the admit to deliver to
     /// its sender.
     pub fn admit(&self, grant: &[u8], message: &str) -> Result<Vec<u8>> {
-        let (_, grant) = teliox::ipex::parse_grant_stream(grant).map_err(|e| {
-            Error::InvalidInput {
+        let (_, grant) =
+            teliox::ipex::parse_grant_stream(grant).map_err(|e| Error::InvalidInput {
                 expected: "an IPEX grant",
                 cause: e.to_string(),
-            }
-        })?;
+            })?;
         let identifier = self.keri.store.load(&self.alias)?;
         Ok(match &self.keys {
             Keys::Software => {
@@ -460,7 +469,13 @@ impl Identity {
             }
         })
         .await?;
-        credential(&self.keri, &self.alias, self.id.clone(), presentation, &blinding)
+        credential(
+            &self.keri,
+            &self.alias,
+            self.id.clone(),
+            presentation,
+            &blinding,
+        )
     }
 
     async fn revoke_with<S>(&self, signer: S, credential: &CredentialId) -> Result<Vec<u8>>
@@ -527,11 +542,13 @@ impl Identity {
             .into_iter()
             .map(|request| match request {
                 crate::advanced::types::PendingRequest::Delegation(inner) => {
-                    crate::requests::PendingRequest::Delegation(crate::requests::DelegationApproval {
-                        keri: self.keri.clone(),
-                        alias: self.alias.clone(),
-                        inner,
-                    })
+                    crate::requests::PendingRequest::Delegation(
+                        crate::requests::DelegationApproval {
+                            keri: self.keri.clone(),
+                            alias: self.alias.clone(),
+                            inner,
+                        },
+                    )
                 }
                 crate::advanced::types::PendingRequest::Multisig(inner) => {
                     crate::requests::PendingRequest::Group(crate::group::GroupRequest {
@@ -673,11 +690,12 @@ async fn restore_identity(
 ) -> Result<Identity> {
     use std::str::FromStr;
 
-    let id_prefix =
-        keri_controller::IdentifierPrefix::from_str(&backup.id).map_err(|e| Error::InvalidInput {
+    let id_prefix = keri_controller::IdentifierPrefix::from_str(&backup.id).map_err(|e| {
+        Error::InvalidInput {
             expected: "identity id in backup",
             cause: e.to_string(),
-        })?;
+        }
+    })?;
     let current = keri_core::prefix::SeedPrefix::from_str(&backup.current_seed).map_err(|e| {
         Error::InvalidInput {
             expected: "current seed in backup",
@@ -726,7 +744,6 @@ async fn restore_identity(
     })
 }
 
-
 /// The ACDC of a new credential: private attributes, naming its registry.
 pub(crate) fn build_acdc(
     issuer: &str,
@@ -753,17 +770,23 @@ pub(crate) fn credential(
     let binding = presentation
         .binding()
         .map_err(crate::advanced::Error::from)?;
-    let registry = binding.registry.clone().ok_or_else(|| Error::InvalidInput {
-        expected: "a credential naming its registry",
-        cause: "no `rd`".into(),
-    })?;
+    let registry = binding
+        .registry
+        .clone()
+        .ok_or_else(|| Error::InvalidInput {
+            expected: "a credential naming its registry",
+            cause: "no `rd`".into(),
+        })?;
     keri.store
         .save_credential(alias, &presentation.acdc, blinding)?;
     let id = CredentialId::new(
         keri_controller::IdentifierPrefix::self_addressing(registry),
         binding.said,
     );
-    let mut index = keri.store.read_meta(alias, "credentials")?.unwrap_or_default();
+    let mut index = keri
+        .store
+        .read_meta(alias, "credentials")?
+        .unwrap_or_default();
     index.push_str(&format!("{id}\n"));
     keri.store.write_meta(alias, "credentials", &index)?;
     Ok(crate::credential::Credential {
@@ -936,9 +959,7 @@ impl IdentityBuilder {
         for url in &self.watcher_urls {
             watchers.push(discover(url, &self.keri.retry).await?);
         }
-        let witness_threshold = self
-            .witness_threshold
-            .unwrap_or(witnesses.len() as u64);
+        let witness_threshold = self.witness_threshold.unwrap_or(witnesses.len() as u64);
 
         let config = crate::advanced::types::DelegationConfig {
             delegator: delegator.clone().into_prefix(),

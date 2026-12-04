@@ -357,11 +357,15 @@ pub async fn abandon<S: SigningBackend + Clone + 'static>(
         )
         .await?;
 
-    let key_event =
-        match keri_core::event_message::cesr_adapter::parse_event_type(event.as_bytes()) {
-            Ok(keri_core::event_message::cesr_adapter::EventType::KeyEvent(ke)) => ke,
-            _ => return Err(Error::EncodingError("abandonment is not a key event".into())),
-        };
+    let key_event = match keri_core::event_message::cesr_adapter::parse_event_type(event.as_bytes())
+    {
+        Ok(keri_core::event_message::cesr_adapter::EventType::KeyEvent(ke)) => ke,
+        _ => {
+            return Err(Error::EncodingError(
+                "abandonment is not a key event".into(),
+            ))
+        }
+    };
     let said = key_event
         .digest()
         .map_err(|e| Error::EncodingError(e.to_string()))?;
@@ -412,9 +416,10 @@ pub fn delegation_request<S: SigningBackend>(
     awaiting: &AwaitingDelegator,
 ) -> Result<Forward> {
     use keri_core::{actor::event_generator, exchange::ForwardTopic};
-    let exn = event_generator::exchange(id.id(), delegator, &awaiting.event, ForwardTopic::Delegate)
-        .encode()
-        .map_err(|e| Error::EncodingError(e.to_string()))?;
+    let exn =
+        event_generator::exchange(id.id(), delegator, &awaiting.event, ForwardTopic::Delegate)
+            .encode()
+            .map_err(|e| Error::EncodingError(e.to_string()))?;
     let exn_signature = id.sign_with_index(wrap_sig(signer, &exn)?, 0)?;
     id.finalize_exchange(
         &exn,
@@ -528,7 +533,12 @@ pub async fn approve_delegation<S: SigningBackend + Clone + 'static>(
     let sig_exn = wrap_sig(signer, &encoded_exn)?;
     let data_signature = IndexedSignature::new_both_same(sig_ixn, 0);
     let exn_index_sig = id.sign_with_index(sig_exn, 0)?;
-    id.finalize_exchange(&encoded_exn, exn_index_sig, &request.delegating_event, data_signature)
+    id.finalize_exchange(
+        &encoded_exn,
+        exn_index_sig,
+        &request.delegating_event,
+        data_signature,
+    )
 }
 
 // ── Multisig operations ──────────────────────────────────────────────────────
@@ -577,8 +587,7 @@ pub async fn request_delegation_with_controller<S: SigningBackend + Clone + 'sta
         algorithm: config.algorithm,
     };
     let mut temp_id =
-        create_identifier_with_controller(controller, signer.clone(), next_pk, temp_config)
-            .await?;
+        create_identifier_with_controller(controller, signer.clone(), next_pk, temp_config).await?;
 
     // Extract witness BasicPrefixes for the delegated identifier.
     let witness_ids: Vec<BasicPrefix> = config
@@ -711,8 +720,7 @@ pub async fn build_delegation_request_with_controller<S: SigningBackend + Clone 
         algorithm: config.algorithm,
     };
     let mut temp_id =
-        create_identifier_with_controller(controller, signer.clone(), next_pk, temp_config)
-            .await?;
+        create_identifier_with_controller(controller, signer.clone(), next_pk, temp_config).await?;
 
     let witness_ids: Vec<BasicPrefix> = config
         .witnesses
@@ -847,19 +855,18 @@ pub async fn build_delegation_approval<S: SigningBackend + Clone + 'static>(
         .ok_or_else(|| Error::Other("delegator member key not in group key set".into()))?
         as u16;
 
-    let parsed_ixn = parse_event_type(ixn_cesr.as_bytes())
-        .map_err(|e| Error::EncodingError(e.to_string()))?;
+    let parsed_ixn =
+        parse_event_type(ixn_cesr.as_bytes()).map_err(|e| Error::EncodingError(e.to_string()))?;
     let ixn_keyevent = match parsed_ixn {
         EventType::KeyEvent(ke) => ke,
         _ => return Err(Error::EncodingError("ixn is not a key event".into())),
     };
     let indexed_sig = IndexedSignature::new_both_same(sig_ixn, own_idx);
     let signed = ixn_keyevent.sign(vec![indexed_sig], None, None);
-    let encoded = keri_core::event_message::signed_event_message::Message::Notice(Notice::Event(
-        signed,
-    ))
-    .to_cesr()
-    .map_err(|e| Error::EncodingError(e.to_string()))?;
+    let encoded =
+        keri_core::event_message::signed_event_message::Message::Notice(Notice::Event(signed))
+            .to_cesr()
+            .map_err(|e| Error::EncodingError(e.to_string()))?;
     let encoded = String::from_utf8(encoded).map_err(|e| Error::EncodingError(e.to_string()))?;
     Ok((encoded, forwards))
 }
@@ -921,7 +928,9 @@ pub async fn finalize_delegation_ixn_multi(
     ixn_event_cesr: &[u8],
     sigs: Vec<IndexedSignature>,
 ) -> Result<()> {
-    delegator_id.finalize_anchor_multi(ixn_event_cesr, sigs).await
+    delegator_id
+        .finalize_anchor_multi(ixn_event_cesr, sigs)
+        .await
 }
 
 /// Push every event currently queued via `to_notify` to the
@@ -1371,13 +1380,8 @@ pub(crate) async fn finalize_group_anchor<S: SigningBackend + Clone + 'static>(
     use keri_core::event_message::signature::{Signature, SignerData};
     use keri_core::exchange::ForwardTopic;
 
-    let exn = event_generator::exchange(
-        member,
-        group.id(),
-        ixn,
-        ForwardTopic::Multisig,
-    )
-    .encode()
+    let exn = event_generator::exchange(member, group.id(), ixn, ForwardTopic::Multisig)
+        .encode()
         .map_err(|e| Error::EncodingError(e.to_string()))?;
     let encoded_ixn = ixn
         .encode()

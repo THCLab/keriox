@@ -252,9 +252,7 @@ impl<D: EventDatabase> EventValidator<D> {
                     && current.last_est.sn == sn =>
             {
                 match &current.delegator {
-                    Some(delegator) => {
-                        self.later_delegation(delegator, signed_event, &superseded)
-                    }
+                    Some(delegator) => self.later_delegation(delegator, signed_event, &superseded),
                     None => false,
                 }
             }

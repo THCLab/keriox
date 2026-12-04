@@ -154,12 +154,8 @@ where
     /// Generate and return interaction event for Identifier
     pub fn anchor(&self, payload: &[SelfAddressingIdentifier]) -> Result<String, MechanicsError> {
         let state = self.known_events.get_state(&self.id)?;
-        event_generator::anchor(
-            state,
-            payload,
-            self.known_events.version,
-        )
-        .map_err(MechanicsError::generation)
+        event_generator::anchor(state, payload, self.known_events.version)
+            .map_err(MechanicsError::generation)
     }
 
     pub fn anchor_with_seal(
@@ -167,12 +163,8 @@ where
         seal_list: &[Seal],
     ) -> Result<KeriEvent<KeyEvent>, MechanicsError> {
         let state = self.known_events.get_state(&self.id)?;
-        event_generator::anchor_with_seal(
-            state,
-            seal_list,
-            self.known_events.version,
-        )
-        .map_err(MechanicsError::generation)
+        event_generator::anchor_with_seal(state, seal_list, self.known_events.version)
+            .map_err(MechanicsError::generation)
     }
 
     pub async fn finalize_rotate(
@@ -192,10 +184,7 @@ where
                         let witness_id = IdentifierPrefix::Basic(witness.clone());
                         for msg in &own_kel {
                             self.communication
-                                .send_message_to(
-                                    witness_id.clone(),
-                                    Message::Notice(msg.clone()),
-                                )
+                                .send_message_to(witness_id.clone(), Message::Notice(msg.clone()))
                                 .await?;
                         }
                     }
@@ -243,10 +232,7 @@ where
                         let witness_id = IdentifierPrefix::Basic(witness.clone());
                         for msg in &own_kel {
                             self.communication
-                                .send_message_to(
-                                    witness_id.clone(),
-                                    Message::Notice(msg.clone()),
-                                )
+                                .send_message_to(witness_id.clone(), Message::Notice(msg.clone()))
                                 .await?;
                         }
                     }

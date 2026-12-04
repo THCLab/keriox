@@ -37,12 +37,7 @@ where
         let event = event.event_message.clone();
         let recipient = event.data.get_prefix();
         // Construct exn message (will be stored in group identifier mailbox)
-        let exn = event_generator::exchange(
-            &self.id,
-            &recipient,
-            &event,
-            ForwardTopic::Multisig,
-        );
+        let exn = event_generator::exchange(&self.id, &recipient, &event, ForwardTopic::Multisig);
         Ok(ActionRequired::MultisigRequest(event, exn))
     }
 
@@ -61,13 +56,12 @@ where
                 let event_message = event.event_message.clone();
                 let recipient = event_message.data.get_prefix();
                 // Construct exn message (will be stored in group identifier mailbox)
-                let exn =
-                    event_generator::exchange(
-                        &self.id,
-                        &recipient,
-                        &event_message,
-                        ForwardTopic::Multisig,
-                    );
+                let exn = event_generator::exchange(
+                    &self.id,
+                    &recipient,
+                    &event_message,
+                    ForwardTopic::Multisig,
+                );
                 Ok(Some(ActionRequired::MultisigRequest(event_message, exn)))
             }
         }
@@ -200,12 +194,8 @@ where
                 ));
 
                 let ixn = self.known_events.anchor_with_seal(group_id, &[seal])?;
-                let exn = event_generator::exchange(
-                    &self.id,
-                    group_id,
-                    &ixn,
-                    ForwardTopic::Multisig,
-                );
+                let exn =
+                    event_generator::exchange(&self.id, group_id, &ixn, ForwardTopic::Multisig);
                 // let (delegating_event, exn) = self.delegate(&event_to_confirm.event_message)?;
                 Ok(Some(ActionRequired::DelegationRequest(ixn, exn)))
             }

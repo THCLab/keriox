@@ -219,15 +219,27 @@ mod role_tests {
     #[test]
     fn a_role_is_written_and_read_by_its_name() {
         for name in [
-            "controller", "witness", "registrar", "gateway", "watcher", "judge", "juror", "peer",
-            "mailbox", "agent", "indexer", "messagebox",
+            "controller",
+            "witness",
+            "registrar",
+            "gateway",
+            "watcher",
+            "judge",
+            "juror",
+            "peer",
+            "mailbox",
+            "agent",
+            "indexer",
+            "messagebox",
         ] {
             let role = Role::from_str(name).unwrap();
             assert_eq!(role.as_str(), name);
             assert_eq!(serde_json::to_string(&role).unwrap(), format!("\"{name}\""));
-            assert_eq!(serde_json::from_str::<Role>(&format!("\"{name}\"")).unwrap(), role);
+            assert_eq!(
+                serde_json::from_str::<Role>(&format!("\"{name}\"")).unwrap(),
+                role
+            );
         }
         assert!(Role::from_str("butler").is_err());
     }
 }
-

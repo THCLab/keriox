@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-
 use crate::{
     communication::Communication, error::ControllerError, BasicPrefix, IdentifierPrefix,
     LocationScheme, SelfSigningPrefix,
@@ -10,14 +9,13 @@ use keri_core::{
         possible_response::PossibleResponse,
         prelude::{HashFunctionCode, SerializationFormats},
     },
-    prefix::CesrPrimitive,
     database::{EscrowCreator, EventDatabase},
     event_message::signature::{Nontransferable, Signature},
     oobi_manager::storage::OobiStorageBackend,
+    prefix::CesrPrimitive,
     query::query_event::{LogsQueryArgs, QueryEvent, QueryRoute, SignedKelQuery},
 };
 use teliox::registry::RegistryStore;
-
 
 pub struct NontransferableIdentifier<D, T, S>
 where

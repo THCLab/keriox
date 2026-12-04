@@ -206,9 +206,11 @@ fn a_repeated_signature_index_counts_once() {
     assert!(SignatureThreshold::single_weighted(vec![(1, 2), (1, 2)])
         .enough_signatures(&[0, 0])
         .is_err());
-    assert!(SignatureThreshold::multi_weighted(vec![vec![(1, 2), (1, 2)], vec![(1, 1)]])
-        .enough_signatures(&[0, 0, 2])
-        .is_err());
+    assert!(
+        SignatureThreshold::multi_weighted(vec![vec![(1, 2), (1, 2)], vec![(1, 1)]])
+            .enough_signatures(&[0, 0, 2])
+            .is_err()
+    );
     assert!(SignatureThreshold::Simple(2)
         .enough_signatures(&[0, 1])
         .is_ok());

@@ -1,12 +1,12 @@
 use std::{net::Ipv4Addr, path::PathBuf, time::Duration};
 
-use keri_core::event_message::keri_version::KeriVersion;
 use anyhow::Context;
 use clap::Parser;
 use figment::{
     providers::{Env, Format, Serialized, Yaml},
     Figment,
 };
+use keri_core::event_message::keri_version::KeriVersion;
 use keri_core::{
     oobi::{LocationScheme, Scheme},
     prefix::{CesrPrimitive, IdentifierPrefix},
@@ -189,9 +189,7 @@ async fn main() -> anyhow::Result<()> {
         transport: Box::new(DefaultTransport::new()),
         escrow_config: cfg.escrow_config,
         poll_interval: cfg.poll_interval.unwrap_or(Duration::from_secs(30)),
-        kel_update_timeout: cfg
-            .kel_update_timeout
-            .unwrap_or(Duration::from_secs(5)),
+        kel_update_timeout: cfg.kel_update_timeout.unwrap_or(Duration::from_secs(5)),
         keri_version: cfg.keri_version,
     })?
     .with_min_client_version(min_client_version(cfg.min_client_version.as_deref())?);

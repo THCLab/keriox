@@ -37,13 +37,11 @@ pub(crate) async fn discover(base_url: &str, policy: &RetryPolicy) -> Result<Loc
                 })?
                 .send()
                 .await
-                .map_err(|e| {
-                Error::WitnessUnreachable {
+                .map_err(|e| Error::WitnessUnreachable {
                     url: introduce_url.to_string(),
                     attempts: 1,
                     cause: e.to_string(),
-                }
-            })?;
+                })?;
             response
                 .json::<LocationScheme>()
                 .await

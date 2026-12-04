@@ -1,11 +1,11 @@
 use std::{sync::Arc, time::Instant};
 
-use keri_core::event_message::keri_version::KeriVersion;
 use futures::future::join_all;
 use futures::stream::{FuturesUnordered, StreamExt};
 use itertools::Itertools;
 use keri_core::actor::possible_response::PossibleResponse;
 use keri_core::error::Error;
+use keri_core::event_message::keri_version::KeriVersion;
 use keri_core::event_message::signature::Signature;
 use keri_core::oobi::error::OobiError;
 use keri_core::oobi::{LocationScheme, Scheme};
@@ -42,7 +42,6 @@ use keri_core::{
     },
 };
 use tokio::sync::mpsc::Sender;
-
 
 use super::{config::WatcherConfig, health::WitnessHealthTracker};
 
@@ -302,23 +301,20 @@ impl<S: OobiStorageBackend> WatcherData<S> {
             QueryRoute::Oobi { .. } => {}
         }
 
-        let response =
-            match keri_core::actor::process_query(
-                qry.query.get_route(),
-                KeriVersion::of(&qry.query.serialization_info),
-                &self.event_storage,
-            ) {
-                Ok(reply) => reply,
-                Err(QueryError::UnknownId { id }) => {
-                    return Err(ActorError::NoIdentState { prefix: id })
-                }
-                Err(QueryError::Unsupported(route)) => {
-                    return Err(ActorError::UnsupportedQuery(route))
-                }
-                Err(e) => {
-                    return Err(ActorError::GeneralError(e.to_string()));
-                }
-            };
+        let response = match keri_core::actor::process_query(
+            qry.query.get_route(),
+            KeriVersion::of(&qry.query.serialization_info),
+            &self.event_storage,
+        ) {
+            Ok(reply) => reply,
+            Err(QueryError::UnknownId { id }) => {
+                return Err(ActorError::NoIdentState { prefix: id })
+            }
+            Err(QueryError::Unsupported(route)) => return Err(ActorError::UnsupportedQuery(route)),
+            Err(e) => {
+                return Err(ActorError::GeneralError(e.to_string()));
+            }
+        };
 
         match response {
             ReplyType::Ksn(ksn) => {
@@ -448,8 +444,7 @@ impl<S: OobiStorageBackend> WatcherData<S> {
             let sigs = SelfSigningPrefix::Ed25519Sha512(
                 self.signer.sign(qry_bytes).map_err(ActorError::from)?,
             );
-            let signed_qry =
-                SignedKelQuery::new_nontrans(qry.clone(), self.prefix.clone(), sigs);
+            let signed_qry = SignedKelQuery::new_nontrans(qry.clone(), self.prefix.clone(), sigs);
             futs.push(async move {
                 let started = Instant::now();
                 let _timer = crate::metrics::LatencyTimer::new(
@@ -459,9 +454,7 @@ impl<S: OobiStorageBackend> WatcherData<S> {
                         ("kind", "logs".to_string()),
                     ],
                 );
-                let resp = self
-                    .send_query_to(witness_id.clone(), signed_qry)
-                    .await;
+                let resp = self.send_query_to(witness_id.clone(), signed_qry).await;
                 (witness_id, rank, started.elapsed(), resp)
             });
         }
@@ -537,20 +530,16 @@ impl<S: OobiStorageBackend> WatcherData<S> {
         // Use only healthy witnesses for the parallel fan-out; if none
         // qualify, fall back to all of them (better to probe a degraded
         // witness than return stale local state forever).
-        let witness_ips: Vec<IdentifierPrefix> = wits_id
-            .into_iter()
-            .map(IdentifierPrefix::Basic)
-            .collect();
+        let witness_ips: Vec<IdentifierPrefix> =
+            wits_id.into_iter().map(IdentifierPrefix::Basic).collect();
         let (ordered, degraded_start) = self.health_tracker.priority_order(&witness_ips);
         let to_query: Vec<IdentifierPrefix> = if degraded_start == 0 {
             ordered
         } else {
             ordered.into_iter().take(degraded_start).collect()
         };
-        let results: Vec<Result<u64, ActorError>> = join_all(to_query.into_iter().map(|id| {
-            self.ksn_update(&prefix, id)
-        }))
-        .await;
+        let results: Vec<Result<u64, ActorError>> =
+            join_all(to_query.into_iter().map(|id| self.ksn_update(&prefix, id))).await;
 
         let mut max_sn: u64 = 0;
         let mut any_success = false;
@@ -641,10 +630,7 @@ impl<S: OobiStorageBackend> WatcherData<S> {
         let query = SignedKelQuery::new_nontrans(qry, self.prefix.clone(), signature);
 
         let start = std::time::Instant::now();
-        let resp = match self
-            .send_query_to(wit_id.clone(), query)
-            .await
-        {
+        let resp = match self.send_query_to(wit_id.clone(), query).await {
             Ok(r) => r,
             Err(e) => {
                 self.health_tracker.record_failure(&wit_id, e.to_string());

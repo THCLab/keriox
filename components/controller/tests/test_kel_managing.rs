@@ -204,8 +204,8 @@ async fn test_kel_managing_with_witness() -> Result<(), ControllerError> {
 /// was driving the rotation instead of returning the error the
 /// function is already declared to return.
 #[async_std::test]
-async fn rotating_to_keys_we_do_not_hold_errors_instead_of_panicking()
--> Result<(), ControllerError> {
+async fn rotating_to_keys_we_do_not_hold_errors_instead_of_panicking() -> Result<(), ControllerError>
+{
     let root = Builder::new().prefix("test-db").tempdir().unwrap();
     let controller = Controller::new(ControllerConfig {
         db_path: root.path().to_owned(),

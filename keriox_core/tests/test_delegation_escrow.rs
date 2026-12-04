@@ -84,7 +84,11 @@ fn every_delegation_anchored_by_one_event_is_accepted() {
     // The delegated inceptions arrive first and wait for the anchor.
     for (signer, dip) in &delegates {
         process_notice(
-            signed(dip, signer, Some(SourceSeal::new(1, anchor.digest().unwrap()))),
+            signed(
+                dip,
+                signer,
+                Some(SourceSeal::new(1, anchor.digest().unwrap())),
+            ),
             &processor,
         )
         .unwrap();
@@ -94,6 +98,11 @@ fn every_delegation_anchored_by_one_event_is_accepted() {
     process_notice(signed(&anchor, &delegator, None), &processor).unwrap();
 
     for (_, dip) in &delegates {
-        assert_eq!(sn(&dip.data.get_prefix()), Some(0), "{}", dip.data.get_prefix());
+        assert_eq!(
+            sn(&dip.data.get_prefix()),
+            Some(0),
+            "{}",
+            dip.data.get_prefix()
+        );
     }
 }

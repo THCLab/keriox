@@ -2,9 +2,7 @@ use cesrox::group::{Group, SealSourceCouple};
 use serde::{ser::SerializeStruct, Deserialize, Serialize};
 
 use super::cesr_adapter::CesrMessage;
-use super::{
-    msg::KeriEvent, signature::Nontransferable,
-};
+use super::{msg::KeriEvent, signature::Nontransferable};
 use crate::prefix::cesr_adapter::receipt_couple;
 #[cfg(feature = "query")]
 use crate::query::{query_event::SignedQueryMessage, reply_event::SignedReply};

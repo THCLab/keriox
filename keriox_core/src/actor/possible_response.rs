@@ -2,10 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    error::Error,
-    event_message::cesr_adapter::ParseError,
-};
+use crate::{error::Error, event_message::cesr_adapter::ParseError};
 use crate::{event_message::signed_event_message::Op, query::reply_event::SignedReply};
 
 use super::prelude::Message;
@@ -60,4 +57,3 @@ pub fn parse_response(response: &str) -> Result<PossibleResponse, ResponseError>
         }
     })
 }
-
