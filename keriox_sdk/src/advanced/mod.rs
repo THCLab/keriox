@@ -32,6 +32,8 @@ pub mod store;
 pub mod types;
 
 #[cfg(feature = "keyprovider")]
+pub mod anchor;
+#[cfg(feature = "keyprovider")]
 pub mod delegation;
 #[cfg(feature = "keyprovider")]
 pub mod keyprovider_adapter;

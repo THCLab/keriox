@@ -641,3 +641,48 @@ async fn a_witnessed_delegation_across_stores_is_accepted_once_published() {
         &request.delegated_aid
     );
 }
+
+fn typed_seal(said: &str) -> keri_core::event::sections::seal::Seal {
+    serde_json::from_str(&format!(r#"{{"t":"example/record/v1","d":"{said}"}}"#)).unwrap()
+}
+
+const RECORD_SAID: &str = "EGYIKV2eG6hOeF5GTK4r3SVjjcTI1xvH5pXYbAgEv7RD";
+
+#[tokio::test(flavor = "multi_thread")]
+async fn anchoring_seals_lands_them_at_the_sn_returned() {
+    let party = Party::new("anchor");
+    let id = party
+        .provider()
+        .create_identifier("id", no_witnesses())
+        .await
+        .unwrap();
+    let sn = party
+        .provider()
+        .anchor_seals("id", &[typed_seal(RECORD_SAID)])
+        .await
+        .unwrap();
+    assert_eq!(sn, 1);
+    assert_eq!(party.sn_of("id", &id), 1);
+    let kel = party.kel("id", &id);
+    assert!(
+        kel.contains(&format!(r#""t":"example/record/v1","d":"{RECORD_SAID}""#)),
+        "the ixn carries the seal: {kel}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_group_kel_is_never_anchored_by_one_member_alone() {
+    let (creator, identity, _) = identity_with_delegate().await;
+    creator
+        .provider()
+        .migrate_single_to_group("id", "delegate", &fresh_key())
+        .await
+        .unwrap();
+    let before = creator.sn_of("id", &identity);
+    assert!(creator
+        .provider()
+        .anchor_seals("id", &[typed_seal(RECORD_SAID)])
+        .await
+        .is_err());
+    assert_eq!(creator.sn_of("id", &identity), before, "nothing anchored");
+}
