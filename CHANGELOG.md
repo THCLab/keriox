@@ -1,3 +1,19 @@
+## [0.19.0-rc.15] - 2026-12-10
+
+### 🚀 Features
+
+- *(controller)* Verify a signature against its signer's latest keys
+- *(sdk)* Authenticate a signer against its latest keys
+- *(sdk)* Anchor seals in an identifier's own KEL with provider keys
+
+### 🐛 Bug Fixes
+
+- *(core)* Delete key state notices once they are superseded
+- *(core)* Cap the page cache of a redb event database at 64 MiB
+
+### ⚙️ Miscellaneous Tasks
+
+- *(fmt)* Format the workspace with rustfmt
 ## [0.19.0-rc.14] - 2026-12-02
 
 ### 🐛 Bug Fixes
